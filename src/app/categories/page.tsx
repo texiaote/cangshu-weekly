@@ -14,7 +14,7 @@ export default function CategoriesPage() {
     <SiteFrame current="categories">
       <div className="page-head">
         <h2 className="page-title">分类</h2>
-        <p className="page-sub">按主题浏览各期条目</p>
+        <p className="page-sub">按你想看的内容浏览各期条目</p>
       </div>
       <ul className="cat-grid">
         {CATEGORIES.map((category) => (

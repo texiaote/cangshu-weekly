@@ -54,14 +54,16 @@ test("已发布的 Notion 导出按分类顺序和条目顺序写入", () => {
         date: "2026-12-07",
         intro: "这一期的示例导读，用来确认网站能显示同步后的内容。模型按顺序排列。",
         entries: {
-          models: [
+          news: [
             entry("示例：先排的模型", "https://example.com/model-early", "先排模型笔记"),
             entry("示例：后排的模型", "https://example.com/model-late", "后排模型笔记"),
           ],
-          dev: [entry("示例：一个开发工具", "https://example.com/dev", "工具笔记")],
-          research: [entry("示例：一篇论文", "https://example.com/research", "论文笔记")],
-          industry: [entry("示例：一家公司", "https://example.com/industry", "公司笔记")],
-          opinion: [entry("示例：一篇长文", "https://example.com/opinion", "长文笔记")],
+          tools: [entry("示例：一个开发工具", "https://example.com/dev", "工具笔记")],
+          practice: [entry("示例：一篇论文", "https://example.com/research", "论文笔记")],
+          reads: [
+            entry("示例：一家公司", "https://example.com/industry", "公司笔记"),
+            entry("示例：一篇长文", "https://example.com/opinion", "长文笔记"),
+          ],
         },
       },
       {
@@ -69,12 +71,12 @@ test("已发布的 Notion 导出按分类顺序和条目顺序写入", () => {
         date: "2026-11-30",
         intro: "这是较早一期的示例导读。首页往期和归档会列出它。",
         entries: {
-          dev: [entry("示例：上一期的工具", "https://example.com/prev-dev", "往期工具笔记")],
+          tools: [entry("示例：上一期的工具", "https://example.com/prev-dev", "往期工具笔记")],
         },
       },
     ],
   });
-  assert.deepEqual(Object.keys(data.issues[0].entries), ["models", "dev", "research", "industry", "opinion"]);
+  assert.deepEqual(Object.keys(data.issues[0].entries), ["news", "tools", "practice", "reads"]);
   assert.equal(existsSync(`${out}.${process.pid}.tmp`), false);
   assert.equal(readdirSync(join(out, "..")).some((name) => name.endsWith(".tmp")), false);
 });
@@ -89,7 +91,7 @@ test("扁平 JSON 同样保留分类顺序和条目顺序", () => {
         date: "2026-12-14",
         intro: "扁平 JSON 也能同步。",
         entries: {
-          models: [
+          news: [
             {
               title: "前一条模型",
               summary: "顺序数字更小，排在前面。",
@@ -103,7 +105,7 @@ test("扁平 JSON 同样保留分类顺序和条目顺序", () => {
               sourceName: "扁平模型",
             },
           ],
-          dev: [
+          tools: [
             {
               title: "一条工具",
               summary: "开发分类排在模型后面。",
@@ -129,7 +131,7 @@ test("草稿整期跳过，不合格的草稿内容不会挡住已发布的期",
   assert.equal(text.includes("草稿不应出现"), false);
   assert.equal(text.includes("这份草稿条目也不应出现"), false);
   assert.equal(text.includes("草稿"), false);
-  assert.equal(data.issues[0].entries.industry[0].title, "过滤后保留的条目");
+  assert.equal(data.issues[0].entries.reads[0].title, "过滤后保留的条目");
 });
 
 test("来源链接不是 https 时报错，并且不改已有输出", () => {
@@ -191,7 +193,7 @@ test("带横线和不带横线的 Notion id 能对上", () => {
         id: "b1b2c3d4-e5f6-7890-abcd-ef1234567890",
         标题: "能对上的条目",
         所属期: ["a1b2c3d4e5f67890abcdef1234567890"],
-        分类: "研究与论文",
+        分类: "教程与实践",
         顺序: 1,
         梳理: "id 写法不同。",
         来源链接: "https://example.com/uuid",
@@ -203,7 +205,7 @@ test("带横线和不带横线的 Notion id 能对上", () => {
   const result = run([issuesPath, entriesPath, "--out", out]);
   assert.equal(result.status, 0, result.stderr);
   const data = JSON.parse(readFileSync(out, "utf8"));
-  assert.equal(data.issues[0].entries.research[0].title, "能对上的条目");
+  assert.equal(data.issues[0].entries.practice[0].title, "能对上的条目");
 });
 
 test("不合格的数据会说明原因，并且不创建输出文件", () => {
@@ -239,7 +241,7 @@ test("不合格的数据会说明原因，并且不创建输出文件", () => {
       name: "顺序重复",
       issues: [{ id: "a", 期号: 1, 日期: "2026-12-01", 导读: "甲", 状态: "已发布", 条目: ["e1", "e2"] }],
       entries: [flatEntry("e1", "a", { 顺序: 1 }), flatEntry("e2", "a", { 标题: "另一条", 顺序: 1 })],
-      pattern: /第 1 期的「模型与产品」里有重复的顺序：1/,
+      pattern: /第 1 期的「本周大事」里有重复的顺序：1/,
     },
     {
       name: "状态无法识别",
@@ -289,23 +291,25 @@ test("校验规则拒绝空标题、非 https 链接、未知分类和重复期�
     date: "2026-12-01",
     intro: " 导读 ",
     entries: {
-      models: [
+      news: [
         {
           title: " 标题 ",
           summary: " 梳理 ",
           sourceUrl: " https://example.com/a ",
           sourceName: " 来源 ",
+          image: " /issues/1/news-1.png ",
         },
       ],
     },
   };
   const [normalized] = normalizeIssues([valid], "已发布数据");
   assert.equal(normalized.intro, "导读");
-  assert.deepEqual(normalized.entries.models[0], {
+  assert.deepEqual(normalized.entries.news[0], {
     title: "标题",
     summary: "梳理",
     sourceUrl: "https://example.com/a",
     sourceName: "来源",
+    image: "/issues/1/news-1.png",
   });
 
   assert.throws(
@@ -315,7 +319,7 @@ test("校验规则拒绝空标题、非 https 链接、未知分类和重复期�
           {
             ...valid,
             entries: {
-              models: [{ title: "", summary: "梳理", sourceUrl: "https://example.com", sourceName: "来源" }],
+              news: [{ title: "", summary: "梳理", sourceUrl: "https://example.com", sourceName: "来源" }],
             },
           },
         ],
@@ -330,7 +334,7 @@ test("校验规则拒绝空标题、非 https 链接、未知分类和重复期�
           {
             ...valid,
             entries: {
-              models: [{ title: "标题", summary: "梳理", sourceUrl: "http://example.com", sourceName: "来源" }],
+              news: [{ title: "标题", summary: "梳理", sourceUrl: "http://example.com", sourceName: "来源" }],
             },
           },
         ],
@@ -339,6 +343,14 @@ test("校验规则拒绝空标题、非 https 链接、未知分类和重复期�
     /https 来源链接/,
   );
   assert.throws(() => normalizeIssues([{ ...valid, entries: { extra: [] } }], "已发布数据"), /未知分类：extra/);
+  assert.throws(() => normalizeIssues([{ ...valid, entries: { models: valid.entries.news } }], "已发布数据"), /未知分类：models/);
+  assert.throws(
+    () => normalizeIssues([{ ...valid, cover: "https://example.com/cover.png" }], "已发布数据"),
+    /第 1 期的封面路径无效/,
+  );
+  const [withoutImages] = normalizeIssues([{ ...valid, cover: "  ", entries: { news: [{ ...valid.entries.news[0], image: "" }] } }], "已发布数据");
+  assert.equal("cover" in withoutImages, false);
+  assert.equal("image" in withoutImages.entries.news[0], false);
   assert.throws(
     () => normalizeIssues([valid, { ...valid, intro: "另一期" }], "已发布数据"),
     /已发布数据的期号重复：1/,
@@ -355,12 +367,49 @@ test("校验规则拒绝空标题、非 https 链接、未知分类和重复期�
   );
 });
 
+test("封面和配图路径会写入，空路径省略，外链路径失败", () => {
+  const issue = {
+    id: "issue-img",
+    期号: 4,
+    日期: "2026-12-07",
+    导读: "这一期有封面。",
+    状态: "已发布",
+    封面: { rich_text: [{ plain_text: " /issues/4/cover.png " }] },
+    条目: ["with-image", "without-image"],
+  };
+  const withImage = flatEntry("with-image", "issue-img", {
+    标题: "有配图",
+    顺序: 1,
+    配图: { url: "/issues/4/news-1.png" },
+  });
+  const withoutImage = flatEntry("without-image", "issue-img", {
+    标题: "没有配图",
+    顺序: 2,
+    配图: "   ",
+  });
+  const { dir, issuesPath, entriesPath } = writePair([issue], [withImage, withoutImage]);
+  const out = join(dir, "out.json");
+  const result = run([issuesPath, entriesPath, "--out", out]);
+  assert.equal(result.status, 0, result.stderr);
+  const data = JSON.parse(readFileSync(out, "utf8"));
+  assert.equal(data.issues[0].cover, "/issues/4/cover.png");
+  assert.equal(data.issues[0].entries.news[0].image, "/issues/4/news-1.png");
+  assert.equal("image" in data.issues[0].entries.news[1], false);
+
+  const bad = writePair([{ ...issue, 封面: "https://example.com/cover.png" }], [withImage, withoutImage]);
+  const badOut = join(bad.dir, "out.json");
+  const failed = run([bad.issuesPath, bad.entriesPath, "--out", badOut]);
+  assert.notEqual(failed.status, 0);
+  assert.match(failed.stderr, /第 4 期的封面路径无效/);
+  assert.equal(existsSync(badOut), false);
+});
+
 function flatEntry(id, issueId, overrides = {}) {
   return {
     id,
     标题: "一条",
     所属期: [issueId],
-    分类: "模型与产品",
+    分类: "本周大事",
     顺序: 1,
     梳理: "梳理",
     来源链接: "https://example.com/item",

@@ -3,6 +3,7 @@ import type { Entry, Issue } from "@/data/types";
 /**
  * 占位周刊。期号、日期和分类分布是假的，用来把页面跑起来。
  * 正文沿用设计稿里的占位句，避免被当成已经发布的内容。
+ * 最新一期按设计稿放了封面和部分条目配图。
  * published-issues.json 里没有已发布的期时，issues.ts 会回退到这里。
  */
 
@@ -12,13 +13,15 @@ const SUMMARY =
 const LATEST_INTRO =
   "这里是本期导读的占位文字，用两三句话概括这一期的主要内容。这里是第二句导读占位文字，这里是第三句。";
 
-function entry(title: string): Entry {
-  return {
+function entry(title: string, image?: string): Entry {
+  const item: Entry = {
     title,
     summary: SUMMARY,
     sourceUrl: "https://example.com",
     sourceName: "example.com",
   };
+  if (image) item.image = image;
+  return item;
 }
 
 function pastIntro(number: number): string {
@@ -30,12 +33,12 @@ export const placeholderIssues: Issue[] = [
     number: 12,
     date: "2026-12-07",
     intro: LATEST_INTRO,
+    cover: "/issues/12/cover.png",
     entries: {
-      models: [entry("示例条目标题（一）"), entry("示例条目标题（二）")],
-      dev: [entry("示例条目标题（三）"), entry("示例条目标题（四）")],
-      research: [entry("示例条目标题（五）")],
-      industry: [entry("示例条目标题（六）")],
-      opinion: [entry("示例条目标题（七）")],
+      news: [entry("示例条目标题（一）", "/issues/12/news-1.png"), entry("示例条目标题（二）")],
+      tools: [entry("示例条目标题（三）", "/issues/12/tools-1.png"), entry("示例条目标题（四）")],
+      practice: [entry("示例条目标题（五）", "/issues/12/practice-1.png"), entry("示例条目标题（六）")],
+      reads: [entry("示例条目标题（七）", "/issues/12/reads-1.png")],
     },
   },
   {
@@ -43,10 +46,10 @@ export const placeholderIssues: Issue[] = [
     date: "2026-11-30",
     intro: pastIntro(11),
     entries: {
-      models: [entry("示例条目标题（三）")],
-      dev: [entry("占位开发条目（11）")],
-      research: [entry("占位研究条目（11）")],
-      opinion: [entry("占位观点条目（11）")],
+      news: [entry("示例条目标题（三）")],
+      tools: [entry("占位开发条目（11）", "/issues/11/tools-1.png")],
+      practice: [entry("占位研究条目（11）")],
+      reads: [entry("占位观点条目（11）")],
     },
   },
   {
@@ -54,9 +57,9 @@ export const placeholderIssues: Issue[] = [
     date: "2026-11-23",
     intro: pastIntro(10),
     entries: {
-      models: [entry("示例条目标题（四）"), entry("示例条目标题（五）")],
-      dev: [entry("占位开发条目（10）")],
-      industry: [entry("占位行业条目（10）")],
+      news: [entry("示例条目标题（四）")],
+      tools: [entry("示例条目标题（五）"), entry("占位开发条目（10）", "/issues/10/tools-2.png")],
+      practice: [entry("占位行业条目（10）")],
     },
   },
   {
@@ -64,10 +67,10 @@ export const placeholderIssues: Issue[] = [
     date: "2026-11-16",
     intro: pastIntro(9),
     entries: {
-      dev: [entry("占位开发条目（9）")],
-      research: [entry("占位研究条目（9）")],
-      industry: [entry("占位行业条目（9）")],
-      opinion: [entry("占位观点条目（9）")],
+      news: [entry("占位行业条目（9）")],
+      tools: [entry("占位开发条目（9）")],
+      practice: [entry("占位研究条目（9）")],
+      reads: [entry("占位观点条目（9）")],
     },
   },
   {
@@ -75,9 +78,9 @@ export const placeholderIssues: Issue[] = [
     date: "2026-11-09",
     intro: pastIntro(8),
     entries: {
-      dev: [entry("占位开发条目（8）")],
-      research: [entry("占位研究条目（8）")],
-      opinion: [entry("占位观点条目（8）")],
+      tools: [entry("占位开发条目（8）")],
+      practice: [entry("占位研究条目（8）")],
+      reads: [entry("占位观点条目（8）")],
     },
   },
   {
@@ -85,8 +88,8 @@ export const placeholderIssues: Issue[] = [
     date: "2026-11-02",
     intro: pastIntro(7),
     entries: {
-      dev: [entry("占位开发条目（7）")],
-      industry: [entry("占位行业条目（7）")],
+      news: [entry("占位行业条目（7）")],
+      tools: [entry("占位开发条目（7）")],
     },
   },
 ];

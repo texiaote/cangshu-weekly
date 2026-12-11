@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { IssueCover } from "@/components/issue-cover";
 import { IssueGroups } from "@/components/issue-groups";
 import { IssueList } from "@/components/issue-list";
 import { SiteFrame } from "@/components/site-frame";
@@ -33,6 +34,7 @@ export default async function HomePage() {
           <h2 className="issue-title">{formatIssueLabel(latest.number)}</h2>
           <p className="issue-date">{latest.date}</p>
         </div>
+        <IssueCover issue={latest} />
         <section className="intro">
           <h2>本期导读</h2>
           <p>{latest.intro}</p>

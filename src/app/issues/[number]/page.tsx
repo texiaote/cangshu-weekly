@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { IssueCover } from "@/components/issue-cover";
 import { IssueGroups } from "@/components/issue-groups";
 import { IssuePager } from "@/components/issue-pager";
 import { SiteFrame } from "@/components/site-frame";
@@ -41,6 +42,7 @@ export default async function IssuePage({ params }: IssuePageProps) {
           <h2 className="issue-title">{formatIssueLabel(issue.number)}</h2>
           <p className="issue-date">{issue.date}</p>
         </div>
+        <IssueCover issue={issue} />
         <section className="intro">
           <h2>本期导读</h2>
           <p>{issue.intro}</p>

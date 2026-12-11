@@ -16,27 +16,25 @@ export function SvgSprite() {
         </defs>
       </svg>
       <svg xmlns="http://www.w3.org/2000/svg" style={{ display: "none" }} aria-hidden="true">
-        <symbol id="i-models" viewBox="0 0 24 24">
-          <path d="M12 3.2l1.9 5.1 5.1 1.9-5.1 1.9L12 17.2l-1.9-5.1L5 10.2l5.1-1.9z" fill="currentColor" />
-          <path d="M18.6 15.4l.8 2.1 2.1.8-2.1.8-.8 2.1-.8-2.1-2.1-.8 2.1-.8z" fill="currentColor" opacity=".75" />
+        <symbol id="i-news" viewBox="0 0 24 24">
+          <path d="M3.4 8.4C6 7.4 8.8 7.6 11.6 9.2v10.4c-2.8-1.6-5.6-1.8-8.2-.8z" fill="currentColor" />
+          <path d="M20.6 8.4c-2.6-1-5.4-.8-8.2.8v10.4c2.8-1.6 5.6-1.8 8.2-.8z" fill="currentColor" opacity=".82" />
+          <path d="M5.4 10.8c1.4-.2 2.8.2 4 .9M5.4 13.4c1.4-.2 2.8.2 4 .9M14.6 11.7c1.2-.7 2.6-1.1 4-.9M14.6 14.3c1.2-.7 2.6-1.1 4-.9" stroke="#fff" strokeWidth="1.1" strokeLinecap="round" opacity=".85" />
+          <path d="M12 3.2c.4 1.7 1.1 2.4 2.8 2.8-1.7.4-2.4 1.1-2.8 2.8-.4-1.7-1.1-2.4-2.8-2.8 1.7-.4 2.4-1.1 2.8-2.8z" fill="currentColor" />
         </symbol>
-        <symbol id="i-dev" viewBox="0 0 24 24">
-          <path d="M8.6 7.2L3.8 12l4.8 4.8M15.4 7.2l4.8 4.8-4.8 4.8M13.6 5.4l-3.2 13.2" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+        <symbol id="i-tools" viewBox="0 0 24 24">
+          <path d="M14.2 4.2a4.6 4.6 0 00-4.3 6.2L4.3 16a2.1 2.1 0 003 3l5.6-5.6a4.6 4.6 0 006.2-4.3l-2.7 2.7-2.3-.6-.6-2.3z" fill="currentColor" />
+          <path d="M18.6 14.2l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z" fill="currentColor" opacity=".75" />
         </symbol>
-        <symbol id="i-research" viewBox="0 0 24 24">
-          <circle cx="10.5" cy="10.5" r="5.6" fill="none" stroke="currentColor" strokeWidth="2.4" />
-          <path d="M14.8 14.8l4.6 4.6" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" />
+        <symbol id="i-practice" viewBox="0 0 24 24">
+          <path d="M5 19.2l1-4 9.6-9.6 3 3L9 18.2z" fill="currentColor" />
+          <path d="M16.4 4.8l1.2-1.2a1.5 1.5 0 012.1 0l.7.7a1.5 1.5 0 010 2.1l-1.2 1.2z" fill="currentColor" opacity=".75" />
+          <path d="M5 19.2l3-1-2-2z" fill="#fff" opacity=".8" />
         </symbol>
-        <symbol id="i-industry" viewBox="0 0 24 24">
-          <rect x="3.6" y="7.6" width="16.8" height="11.6" rx="2.6" fill="currentColor" />
-          <path d="M9 7.6V6.2a1.6 1.6 0 011.6-1.6h2.8A1.6 1.6 0 0115 6.2v1.4" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
-          <path d="M3.6 12.4h16.8" stroke="#fff" strokeWidth="1.6" opacity=".85" />
-          <rect x="10.6" y="11.2" width="2.8" height="2.6" rx=".8" fill="#fff" />
-        </symbol>
-        <symbol id="i-opinion" viewBox="0 0 24 24">
-          <path d="M6 3.8h8.2L18.6 8v12.2H6z" fill="currentColor" />
-          <path d="M14 3.8V8.2h4.6" fill="#fff" opacity=".55" />
-          <path d="M8.8 12h6.6M8.8 15.2h4.6" stroke="#fff" strokeWidth="1.6" strokeLinecap="round" />
+        <symbol id="i-reads" viewBox="0 0 24 24">
+          <path d="M12 6.6C9.8 5.2 6.8 4.8 4 5.4v12.8c2.8-.6 5.8-.2 8 1.2 2.2-1.4 5.2-1.8 8-1.2V5.4c-2.8-.6-5.8-.2-8 1.2z" fill="currentColor" />
+          <path d="M12 6.6v12.8" stroke="#fff" strokeWidth="1.4" opacity=".85" />
+          <path d="M6.4 8.8c1.4-.2 2.8 0 4 .6M6.4 11.6c1.4-.2 2.8 0 4 .6M13.6 9.4c1.2-.6 2.6-.8 4-.6M13.6 12.2c1.2-.6 2.6-.8 4-.6" stroke="#fff" strokeWidth="1.2" strokeLinecap="round" opacity=".8" />
         </symbol>
         <symbol id="i-seed" viewBox="0 0 24 24">
           <ellipse cx="12" cy="12" rx="6.2" ry="8.4" fill="currentColor" transform="rotate(28 12 12)" />
