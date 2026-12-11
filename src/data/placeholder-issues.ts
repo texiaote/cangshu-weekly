@@ -3,7 +3,7 @@ import type { Entry, Issue } from "@/data/types";
 /**
  * 占位周刊。期号、日期和分类分布是假的，用来把页面跑起来。
  * 正文沿用设计稿里的占位句，避免被当成已经发布的内容。
- * 正式内容会在下一步从 Notion 读入，不要往这里接外部服务。
+ * published-issues.json 里没有已发布的期时，issues.ts 会回退到这里。
  */
 
 const SUMMARY =

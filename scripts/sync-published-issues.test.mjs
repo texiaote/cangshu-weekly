@@ -1,0 +1,370 @@
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { existsSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import test from "node:test";
+import { fileURLToPath } from "node:url";
+import { normalizeIssues } from "../src/data/issue-rules.mjs";
+
+const root = fileURLToPath(new URL("..", import.meta.url));
+const script = join(root, "scripts/sync-published-issues.mjs");
+const SUMMARY = "这是同步示例里的梳理，用来和占位文字区分开。";
+
+function entry(title, sourceUrl, sourceName) {
+  return { title, summary: SUMMARY, sourceUrl, sourceName };
+}
+
+function run(args) {
+  return spawnSync(process.execPath, [script, ...args], { cwd: root, encoding: "utf8" });
+}
+
+function tempOut() {
+  return join(mkdtempSync(join(tmpdir(), "cangshu-sync-")), "published.json");
+}
+
+function syncFixture(name) {
+  const out = tempOut();
+  const result = run([
+    `scripts/fixtures/${name}/issues.json`,
+    `scripts/fixtures/${name}/entries.json`,
+    "--out",
+    out,
+  ]);
+  return { out, result };
+}
+
+function writePair(issues, entries) {
+  const dir = mkdtempSync(join(tmpdir(), "cangshu-sync-"));
+  const issuesPath = join(dir, "issues.json");
+  const entriesPath = join(dir, "entries.json");
+  writeFileSync(issuesPath, JSON.stringify(issues));
+  writeFileSync(entriesPath, JSON.stringify(entries));
+  return { dir, issuesPath, entriesPath };
+}
+
+test("已发布的 Notion 导出按分类顺序和条目顺序写入", () => {
+  const { out, result } = syncFixture("published");
+  assert.equal(result.status, 0, result.stderr);
+  const data = JSON.parse(readFileSync(out, "utf8"));
+  assert.deepEqual(data, {
+    issues: [
+      {
+        number: 4,
+        date: "2026-12-07",
+        intro: "这一期的示例导读，用来确认网站能显示同步后的内容。模型按顺序排列。",
+        entries: {
+          models: [
+            entry("示例：先排的模型", "https://example.com/model-early", "先排模型笔记"),
+            entry("示例：后排的模型", "https://example.com/model-late", "后排模型笔记"),
+          ],
+          dev: [entry("示例：一个开发工具", "https://example.com/dev", "工具笔记")],
+          research: [entry("示例：一篇论文", "https://example.com/research", "论文笔记")],
+          industry: [entry("示例：一家公司", "https://example.com/industry", "公司笔记")],
+          opinion: [entry("示例：一篇长文", "https://example.com/opinion", "长文笔记")],
+        },
+      },
+      {
+        number: 3,
+        date: "2026-11-30",
+        intro: "这是较早一期的示例导读。首页往期和归档会列出它。",
+        entries: {
+          dev: [entry("示例：上一期的工具", "https://example.com/prev-dev", "往期工具笔记")],
+        },
+      },
+    ],
+  });
+  assert.deepEqual(Object.keys(data.issues[0].entries), ["models", "dev", "research", "industry", "opinion"]);
+  assert.equal(existsSync(`${out}.${process.pid}.tmp`), false);
+  assert.equal(readdirSync(join(out, "..")).some((name) => name.endsWith(".tmp")), false);
+});
+
+test("扁平 JSON 同样保留分类顺序和条目顺序", () => {
+  const { out, result } = syncFixture("published-flat");
+  assert.equal(result.status, 0, result.stderr);
+  assert.deepEqual(JSON.parse(readFileSync(out, "utf8")), {
+    issues: [
+      {
+        number: 1,
+        date: "2026-12-14",
+        intro: "扁平 JSON 也能同步。",
+        entries: {
+          models: [
+            {
+              title: "前一条模型",
+              summary: "顺序数字更小，排在前面。",
+              sourceUrl: "https://example.com/flat-model-1",
+              sourceName: "扁平模型",
+            },
+            {
+              title: "后一条模型",
+              summary: "顺序数字更大，排在后面。",
+              sourceUrl: "https://example.com/flat-model-2",
+              sourceName: "扁平模型",
+            },
+          ],
+          dev: [
+            {
+              title: "一条工具",
+              summary: "开发分类排在模型后面。",
+              sourceUrl: "https://example.com/flat-dev",
+              sourceName: "扁平工具",
+            },
+          ],
+        },
+      },
+    ],
+  });
+});
+
+test("草稿整期跳过，不合格的草稿内容不会挡住已发布的期", () => {
+  const { out, result } = syncFixture("with-drafts");
+  assert.equal(result.status, 0, result.stderr);
+  const data = JSON.parse(readFileSync(out, "utf8"));
+  assert.deepEqual(
+    data.issues.map((issue) => issue.number),
+    [2],
+  );
+  const text = JSON.stringify(data);
+  assert.equal(text.includes("草稿不应出现"), false);
+  assert.equal(text.includes("这份草稿条目也不应出现"), false);
+  assert.equal(text.includes("草稿"), false);
+  assert.equal(data.issues[0].entries.industry[0].title, "过滤后保留的条目");
+});
+
+test("来源链接不是 https 时报错，并且不改已有输出", () => {
+  const out = tempOut();
+  const original = '{"issues":[{"sentinel":true}]}\n';
+  writeFileSync(out, original);
+  const result = run([
+    "scripts/fixtures/invalid-url/issues.json",
+    "scripts/fixtures/invalid-url/entries.json",
+    "--out",
+    out,
+  ]);
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /第 6 期有条目缺少标题、梳理、来源名或 https 来源链接/);
+  assert.equal(readFileSync(out, "utf8"), original);
+  assert.equal(readdirSync(join(out, "..")).some((name) => name.endsWith(".tmp")), false);
+});
+
+test("只有草稿时写出空列表", () => {
+  const { dir, issuesPath, entriesPath } = writePair(
+    {
+      results: [
+        {
+          object: "page",
+          id: "draft-1",
+          properties: {
+            状态: { select: { name: " 草稿 " } },
+            期号: { number: null },
+            导读: { rich_text: [] },
+          },
+        },
+      ],
+      has_more: false,
+    },
+    { results: [], has_more: false },
+  );
+  const out = join(dir, "out.json");
+  const result = run([issuesPath, entriesPath, "--out", out]);
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(readFileSync(out, "utf8"), '{\n  "issues": []\n}\n');
+});
+
+test("带横线和不带横线的 Notion id 能对上", () => {
+  const issueId = "a1b2c3d4-e5f6-7890-abcd-ef1234567890";
+  const entryId = "B1B2C3D4E5F67890ABCDEF1234567890";
+  const { dir, issuesPath, entriesPath } = writePair(
+    [
+      {
+        id: issueId,
+        期号: 8,
+        日期: "2026-12-01",
+        导读: "同一条页面。",
+        状态: "已发布",
+        条目: [entryId],
+      },
+    ],
+    [
+      {
+        id: "b1b2c3d4-e5f6-7890-abcd-ef1234567890",
+        标题: "能对上的条目",
+        所属期: ["a1b2c3d4e5f67890abcdef1234567890"],
+        分类: "研究与论文",
+        顺序: 1,
+        梳理: "id 写法不同。",
+        来源链接: "https://example.com/uuid",
+        来源名: "uuid",
+      },
+    ],
+  );
+  const out = join(dir, "out.json");
+  const result = run([issuesPath, entriesPath, "--out", out]);
+  assert.equal(result.status, 0, result.stderr);
+  const data = JSON.parse(readFileSync(out, "utf8"));
+  assert.equal(data.issues[0].entries.research[0].title, "能对上的条目");
+});
+
+test("不合格的数据会说明原因，并且不创建输出文件", () => {
+  const cases = [
+    {
+      name: "期号重复",
+      issues: [
+        { id: "a", 期号: 1, 日期: "2026-12-01", 导读: "甲", 状态: "已发布", 条目: ["e1"] },
+        { id: "b", 期号: 1, 日期: "2026-12-02", 导读: "乙", 状态: "已发布", 条目: ["e2"] },
+      ],
+      entries: [flatEntry("e1", "a"), flatEntry("e2", "b")],
+      pattern: /期号重复：1/,
+    },
+    {
+      name: "缺少导读",
+      issues: [{ id: "a", 期号: 1, 日期: "2026-12-01", 导读: "  ", 状态: "已发布", 条目: ["e1"] }],
+      entries: [flatEntry("e1", "a")],
+      pattern: /第 1 期缺少导读/,
+    },
+    {
+      name: "未知分类",
+      issues: [{ id: "a", 期号: 1, 日期: "2026-12-01", 导读: "甲", 状态: "已发布", 条目: ["e1"] }],
+      entries: [flatEntry("e1", "a", { 分类: "闲聊" })],
+      pattern: /第 1 期有未知分类：闲聊/,
+    },
+    {
+      name: "没有条目",
+      issues: [{ id: "a", 期号: 1, 日期: "2026-12-01", 导读: "甲", 状态: "已发布", 条目: [] }],
+      entries: [],
+      pattern: /第 1 期没有任何条目/,
+    },
+    {
+      name: "顺序重复",
+      issues: [{ id: "a", 期号: 1, 日期: "2026-12-01", 导读: "甲", 状态: "已发布", 条目: ["e1", "e2"] }],
+      entries: [flatEntry("e1", "a", { 顺序: 1 }), flatEntry("e2", "a", { 标题: "另一条", 顺序: 1 })],
+      pattern: /第 1 期的「模型与产品」里有重复的顺序：1/,
+    },
+    {
+      name: "状态无法识别",
+      issues: [{ id: "a", 期号: 1, 日期: "2026-12-01", 导读: "甲", 状态: "待审核", 条目: ["e1"] }],
+      entries: [flatEntry("e1", "a")],
+      pattern: /状态无法识别：待审核/,
+    },
+    {
+      name: "日期格式",
+      issues: [{ id: "a", 期号: 1, 日期: "2026/12/01", 导读: "甲", 状态: "已发布", 条目: ["e1"] }],
+      entries: [flatEntry("e1", "a")],
+      pattern: /第 1 期的日期需要是 YYYY-MM-DD/,
+    },
+    {
+      name: "关系不一致",
+      issues: [{ id: "a", 期号: 1, 日期: "2026-12-01", 导读: "甲", 状态: "已发布", 条目: [] }],
+      entries: [flatEntry("e1", "a")],
+      pattern: /条目」关系和条目库的「所属期」不一致/,
+    },
+    {
+      name: "导出不完整",
+      issues: { results: [], has_more: true },
+      entries: [],
+      pattern: /期数导出不完整：has_more 为 true/,
+    },
+  ];
+
+  for (const sample of cases) {
+    const { dir, issuesPath, entriesPath } = writePair(sample.issues, sample.entries);
+    const out = join(dir, "out.json");
+    const result = run([issuesPath, entriesPath, "--out", out]);
+    assert.notEqual(result.status, 0, sample.name);
+    assert.match(result.stderr, sample.pattern, `${sample.name}: ${result.stderr}`);
+    assert.equal(existsSync(out), false, sample.name);
+  }
+});
+
+test("缺少参数时说明用法", () => {
+  const result = run([]);
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /用法：npm run sync:issues/);
+});
+
+test("校验规则拒绝空标题、非 https 链接、未知分类和重复期号", () => {
+  const valid = {
+    number: 1,
+    date: "2026-12-01",
+    intro: " 导读 ",
+    entries: {
+      models: [
+        {
+          title: " 标题 ",
+          summary: " 梳理 ",
+          sourceUrl: " https://example.com/a ",
+          sourceName: " 来源 ",
+        },
+      ],
+    },
+  };
+  const [normalized] = normalizeIssues([valid], "已发布数据");
+  assert.equal(normalized.intro, "导读");
+  assert.deepEqual(normalized.entries.models[0], {
+    title: "标题",
+    summary: "梳理",
+    sourceUrl: "https://example.com/a",
+    sourceName: "来源",
+  });
+
+  assert.throws(
+    () =>
+      normalizeIssues(
+        [
+          {
+            ...valid,
+            entries: {
+              models: [{ title: "", summary: "梳理", sourceUrl: "https://example.com", sourceName: "来源" }],
+            },
+          },
+        ],
+        "已发布数据",
+      ),
+    /缺少标题、梳理、来源名或 https 来源链接/,
+  );
+  assert.throws(
+    () =>
+      normalizeIssues(
+        [
+          {
+            ...valid,
+            entries: {
+              models: [{ title: "标题", summary: "梳理", sourceUrl: "http://example.com", sourceName: "来源" }],
+            },
+          },
+        ],
+        "已发布数据",
+      ),
+    /https 来源链接/,
+  );
+  assert.throws(() => normalizeIssues([{ ...valid, entries: { extra: [] } }], "已发布数据"), /未知分类：extra/);
+  assert.throws(
+    () => normalizeIssues([valid, { ...valid, intro: "另一期" }], "已发布数据"),
+    /已发布数据的期号重复：1/,
+  );
+  assert.deepEqual(
+    normalizeIssues(
+      [
+        { ...valid, number: 2 },
+        { ...valid, number: 5, intro: "更新" },
+      ],
+      "已发布数据",
+    ).map((issue) => issue.number),
+    [5, 2],
+  );
+});
+
+function flatEntry(id, issueId, overrides = {}) {
+  return {
+    id,
+    标题: "一条",
+    所属期: [issueId],
+    分类: "模型与产品",
+    顺序: 1,
+    梳理: "梳理",
+    来源链接: "https://example.com/item",
+    来源名: "来源",
+    ...overrides,
+  };
+}
