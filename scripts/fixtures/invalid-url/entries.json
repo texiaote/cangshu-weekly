@@ -1,0 +1,12 @@
+[
+  {
+    "id": "entry-bad",
+    "标题": "错误来源",
+    "所属期": ["issue-6"],
+    "分类": "模型与产品",
+    "顺序": 1,
+    "梳理": "链接不是 https。",
+    "来源链接": "http://example.com/not-https",
+    "来源名": "example.com"
+  }
+]

@@ -1,0 +1,84 @@
+/**
+ * 期数校验。网站读取和同步脚本共用这一份，避免两边规则走样。
+ * 分类标识和顺序与 src/data/types.ts 的 CATEGORY_SLUGS 一致。
+ */
+
+export const CATEGORY_SLUGS = ["models", "dev", "research", "industry", "opinion"];
+const CATEGORY_SLUG_SET = new Set(CATEGORY_SLUGS);
+
+function invalidEntry(number) {
+  return new Error(`第 ${number} 期有条目缺少标题、梳理、来源名或 https 来源链接`);
+}
+
+function normalizeEntry(item, number) {
+  if (!item || typeof item !== "object") throw invalidEntry(number);
+  const title = typeof item.title === "string" ? item.title.trim() : "";
+  const summary = typeof item.summary === "string" ? item.summary.trim() : "";
+  const sourceUrl = typeof item.sourceUrl === "string" ? item.sourceUrl.trim() : "";
+  const sourceName = typeof item.sourceName === "string" ? item.sourceName.trim() : "";
+  if (title.length === 0 || summary.length === 0 || sourceName.length === 0 || !sourceUrl.startsWith("https://")) {
+    throw invalidEntry(number);
+  }
+  return { title, summary, sourceUrl, sourceName };
+}
+
+function normalizeIssue(issue, sourceLabel) {
+  if (!issue || typeof issue !== "object") {
+    throw new Error(`${sourceLabel}里有无法识别的期`);
+  }
+  const number = issue.number;
+  if (!Number.isInteger(number) || number <= 0) {
+    throw new Error(`${sourceLabel}的期号无效：${String(number)}`);
+  }
+  if (typeof issue.date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(issue.date)) {
+    throw new Error(`第 ${number} 期的日期需要是 YYYY-MM-DD`);
+  }
+  if (typeof issue.intro !== "string" || issue.intro.trim().length === 0) {
+    throw new Error(`第 ${number} 期缺少导读`);
+  }
+  if (!issue.entries || typeof issue.entries !== "object" || Array.isArray(issue.entries)) {
+    throw new Error(`第 ${number} 期的条目格式无效`);
+  }
+
+  for (const key of Object.keys(issue.entries)) {
+    if (!CATEGORY_SLUG_SET.has(key)) {
+      throw new Error(`第 ${number} 期有未知分类：${key}`);
+    }
+  }
+
+  const entries = {};
+  for (const slug of CATEGORY_SLUGS) {
+    const list = issue.entries[slug];
+    if (list == null) continue;
+    if (!Array.isArray(list)) {
+      throw new Error(`第 ${number} 期的条目格式无效`);
+    }
+    if (list.length === 0) continue;
+    entries[slug] = list.map((item) => normalizeEntry(item, number));
+  }
+
+  const entryCount = CATEGORY_SLUGS.reduce((total, slug) => total + (entries[slug]?.length ?? 0), 0);
+  if (entryCount === 0) {
+    throw new Error(`第 ${number} 期没有任何条目`);
+  }
+
+  return { number, date: issue.date, intro: issue.intro.trim(), entries };
+}
+
+export function normalizeIssues(issues, sourceLabel) {
+  if (!Array.isArray(issues)) {
+    throw new Error(`${sourceLabel}不是数组`);
+  }
+  const seen = new Set();
+  const normalized = [];
+  for (const issue of issues) {
+    const result = normalizeIssue(issue, sourceLabel);
+    if (seen.has(result.number)) {
+      throw new Error(`${sourceLabel}的期号重复：${result.number}`);
+    }
+    seen.add(result.number);
+    normalized.push(result);
+  }
+  normalized.sort((a, b) => b.number - a.number);
+  return normalized;
+}
