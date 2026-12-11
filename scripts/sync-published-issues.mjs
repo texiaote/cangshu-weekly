@@ -12,11 +12,10 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { CATEGORY_SLUGS, normalizeIssues } from "../src/data/issue-rules.mjs";
 
 const CATEGORY_NAME_TO_SLUG = new Map([
-  ["模型与产品", "models"],
-  ["开发与工具", "dev"],
-  ["研究与论文", "research"],
-  ["行业与公司", "industry"],
-  ["观点与长文", "opinion"],
+  ["本周大事", "news"],
+  ["好用工具", "tools"],
+  ["教程与实践", "practice"],
+  ["深度阅读", "reads"],
 ]);
 
 const SLUG_TO_NAME = new Map([...CATEGORY_NAME_TO_SLUG].map(([name, slug]) => [slug, name]));
@@ -166,6 +165,25 @@ function readUrl(value) {
   return null;
 }
 
+function readOptionalImagePath(value, label) {
+  if (value == null) return null;
+  if (typeof value === "string") return value;
+  if (typeof value !== "object" || Array.isArray(value)) {
+    throw new SyncError(`${label}无法识别`);
+  }
+  if ("rich_text" in value) {
+    const text = readRichText(value);
+    if (typeof text !== "string") throw new SyncError(`${label}无法识别`);
+    return text;
+  }
+  if ("url" in value) {
+    const text = readUrl(value);
+    if (typeof text !== "string") throw new SyncError(`${label}无法识别`);
+    return text;
+  }
+  throw new SyncError(`${label}无法识别`);
+}
+
 function readRelationIds(value) {
   if (value == null) return null;
   let list = value;
@@ -223,7 +241,8 @@ function parseIssueRecord(record, index) {
   if (new Set(entryIds).size !== entryIds.length) {
     throw new SyncError(`第 ${number} 期的条目关系里有重复 id`);
   }
-  return { kind: "published", id, number, date, intro, entryIds };
+  const cover = readOptionalImagePath(source["封面"], `第 ${number} 期的封面路径`);
+  return { kind: "published", id, number, date, intro, entryIds, cover };
 }
 
 function parseEntryRecord(record, index, issuesById) {
@@ -253,18 +272,21 @@ function parseEntryRecord(record, index, issuesById) {
   const summary = readRichText(source["梳理"]);
   const sourceUrl = readUrl(source["来源链接"]);
   const sourceName = readRichText(source["来源名"]);
+  const image = readOptionalImagePath(source["配图"], `第 ${issue.number} 期的条目「${label}」配图路径`);
+  const entry = {
+    title: typeof title === "string" ? title : "",
+    summary: typeof summary === "string" ? summary : "",
+    sourceUrl: typeof sourceUrl === "string" ? sourceUrl : "",
+    sourceName: typeof sourceName === "string" ? sourceName : "",
+  };
+  if (typeof image === "string") entry.image = image;
   return {
     kind: "published",
     id,
     issueId: issue.id,
     slug,
     order,
-    entry: {
-      title: typeof title === "string" ? title : "",
-      summary: typeof summary === "string" ? summary : "",
-      sourceUrl: typeof sourceUrl === "string" ? sourceUrl : "",
-      sourceName: typeof sourceName === "string" ? sourceName : "",
-    },
+    entry,
   };
 }
 
@@ -347,7 +369,9 @@ export function buildPublishedIssues(issuesData, entriesData) {
       bucket.sort((left, right) => left.order - right.order);
       entries[slug] = bucket.map((item) => item.entry);
     }
-    built.push({ number: issue.number, date: issue.date, intro: issue.intro, entries });
+    const issueRecord = { number: issue.number, date: issue.date, intro: issue.intro, entries };
+    if (typeof issue.cover === "string") issueRecord.cover = issue.cover;
+    built.push(issueRecord);
   }
 
   return normalizeIssues(built, "已发布数据");

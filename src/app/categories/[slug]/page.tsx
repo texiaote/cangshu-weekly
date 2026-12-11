@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { EntryList } from "@/components/entry-list";
 import { SiteFrame } from "@/components/site-frame";
 import { Icon } from "@/components/svg-sprite";
-import { CATEGORIES, getCategory, isCategorySlug } from "@/data/categories";
+import { CATEGORIES, getCategory, isCategorySlug, isLegacyCategorySlug } from "@/data/categories";
 import { getCategoryFeed } from "@/data/issues";
 import type { CategorySlug } from "@/data/types";
 import { categoryPath, formatIssueLabel, issuePath } from "@/lib/paths";
@@ -24,6 +24,7 @@ function readSlug(value: string): CategorySlug | null {
 
 export async function generateMetadata({ params }: CategoryPageProps): Promise<Metadata> {
   const { slug } = await params;
+  if (isLegacyCategorySlug(slug)) return { title: "分类" };
   const categorySlug = readSlug(slug);
   if (!categorySlug) return { title: "没有这一页" };
   const category = getCategory(categorySlug);
@@ -32,6 +33,7 @@ export async function generateMetadata({ params }: CategoryPageProps): Promise<M
 
 export default async function CategoryDetailPage({ params }: CategoryPageProps) {
   const { slug } = await params;
+  if (isLegacyCategorySlug(slug)) redirect("/categories/");
   const categorySlug = readSlug(slug);
   if (!categorySlug) notFound();
   const category = getCategory(categorySlug);

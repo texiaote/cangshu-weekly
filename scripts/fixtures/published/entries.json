@@ -7,7 +7,7 @@
       "properties": {
         "标题": { "type": "title", "title": [{ "type": "text", "plain_text": "示例：后排的模型" }] },
         "所属期": { "type": "relation", "relation": [{ "id": "issue-4" }] },
-        "分类": { "type": "select", "select": { "name": "模型与产品" } },
+        "分类": { "type": "select", "select": { "name": "本周大事" } },
         "顺序": { "type": "number", "number": 2 },
         "梳理": {
           "type": "rich_text",
@@ -23,7 +23,7 @@
       "properties": {
         "标题": { "type": "title", "title": [{ "type": "text", "plain_text": "示例：一个开发工具" }] },
         "所属期": { "type": "relation", "relation": [{ "id": "issue-4" }] },
-        "分类": { "type": "select", "select": { "name": "开发与工具" } },
+        "分类": { "type": "select", "select": { "name": "好用工具" } },
         "顺序": { "type": "number", "number": 1 },
         "梳理": {
           "type": "rich_text",
@@ -39,7 +39,7 @@
       "properties": {
         "标题": { "type": "title", "title": [{ "type": "text", "plain_text": " 示例：先排的模型 " }] },
         "所属期": { "type": "relation", "relation": [{ "id": "issue-4" }] },
-        "分类": { "type": "select", "select": { "name": "模型与产品" } },
+        "分类": { "type": "select", "select": { "name": "本周大事" } },
         "顺序": { "type": "number", "number": 1 },
         "梳理": {
           "type": "rich_text",
@@ -55,8 +55,8 @@
       "properties": {
         "标题": { "type": "title", "title": [{ "type": "text", "plain_text": "示例：一篇长文" }] },
         "所属期": { "type": "relation", "relation": [{ "id": "issue-4" }] },
-        "分类": { "type": "select", "select": { "name": "观点与长文" } },
-        "顺序": { "type": "number", "number": 1 },
+        "分类": { "type": "select", "select": { "name": "深度阅读" } },
+        "顺序": { "type": "number", "number": 2 },
         "梳理": {
           "type": "rich_text",
           "rich_text": [{ "type": "text", "plain_text": "这是同步示例里的梳理，用来和占位文字区分开。" }]
@@ -71,7 +71,7 @@
       "properties": {
         "标题": { "type": "title", "title": [{ "type": "text", "plain_text": "示例：一家公司" }] },
         "所属期": { "type": "relation", "relation": [{ "id": "issue-4" }] },
-        "分类": { "type": "select", "select": { "name": "行业与公司" } },
+        "分类": { "type": "select", "select": { "name": "深度阅读" } },
         "顺序": { "type": "number", "number": 1 },
         "梳理": {
           "type": "rich_text",
@@ -87,7 +87,7 @@
       "properties": {
         "标题": { "type": "title", "title": [{ "type": "text", "plain_text": "示例：一篇论文" }] },
         "所属期": { "type": "relation", "relation": [{ "id": "issue-4" }] },
-        "分类": { "type": "select", "select": { "name": "研究与论文" } },
+        "分类": { "type": "select", "select": { "name": "教程与实践" } },
         "顺序": { "type": "number", "number": 1 },
         "梳理": {
           "type": "rich_text",
@@ -103,7 +103,7 @@
       "properties": {
         "标题": { "type": "title", "title": [{ "type": "text", "plain_text": "示例：上一期的工具" }] },
         "所属期": { "type": "relation", "relation": [{ "id": "issue-3" }] },
-        "分类": { "type": "select", "select": { "name": "开发与工具" } },
+        "分类": { "type": "select", "select": { "name": "好用工具" } },
         "顺序": { "type": "number", "number": 1 },
         "梳理": {
           "type": "rich_text",

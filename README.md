@@ -25,10 +25,14 @@ npm start
 - `/` 最新一期，并列出最近三期往期
 - `/issues/<期号>/` 单期，含上一期 / 下一期
 - `/archive/` 全部期数，按期号从新到旧
-- `/categories/` 五个固定分类
+- `/categories/` 四个固定分类
 - `/categories/<分类标识>/` 该分类在各期里的条目
 
-分类标识：`models` 模型与产品、`dev` 开发与工具、`research` 研究与论文、`industry` 行业与公司、`opinion` 观点与长文。某一期里没有条目的分类不会画出来。
+分类标识：`news` 本周大事、`tools` 好用工具、`practice` 教程与实践、`reads` 深度阅读。某一期里没有条目的分类不会画出来。
+
+旧分类地址 `/categories/models/`、`/categories/dev/`、`/categories/research/`、`/categories/industry/`、`/categories/opinion/` 会转到 `/categories/`。
+
+封面和条目配图都是可选的。有图时，首页和单期页在期号下方放通栏封面，条目配图放在标题上方。图片文件放在仓库的 `public` 里，按期号分目录，例如 `public/issues/12/cover.png`。数据里只记站内路径，例如 `/issues/12/cover.png`。没有图的期和条目保持原来的版式。
 
 期号越大越新。
 
@@ -46,6 +50,7 @@ npm start
 | 期号 | number | 正整数，已发布的期之间不能重复 |
 | 日期 | date | 显示为 `YYYY-MM-DD`。若带时间，取前面的日期 |
 | 导读 | text | 不能为空 |
+| 封面 | text 或 url | 可选。站内图片路径，例如 `/issues/12/cover.png`。空着表示没有封面 |
 | 状态 | select | `草稿` 或 `已发布`。只有「已发布」会出现在网站上 |
 | 条目 | relation | 指向「仓鼠周刊 · 条目」，并要和条目的「所属期」一致 |
 
@@ -55,13 +60,14 @@ npm start
 | --- | --- | --- |
 | 标题 | title | 不能为空 |
 | 所属期 | relation | 只能属于一期 |
-| 分类 | select | 只能是：模型与产品、开发与工具、研究与论文、行业与公司、观点与长文 |
+| 分类 | select | 只能是：本周大事、好用工具、教程与实践、深度阅读 |
 | 顺序 | number | 同一期、同一分类里不能重复。数字小的排在前面 |
 | 梳理 | text | 不能为空 |
 | 来源链接 | url | 必须以 `https://` 开头 |
 | 来源名 | text | 不能为空 |
+| 配图 | text 或 url | 可选。站内图片路径，例如 `/issues/12/news-1.png`。空着表示这条没有配图 |
 
-已发布的每一期至少要有一条。分类在数据文件和页面上都按上面五个分类的固定顺序排列。
+已发布的每一期至少要有一条。分类在数据文件和页面上都按上面四个分类的固定顺序排列。封面和配图只读取路径文字，脚本不会下载文件，也不会联网。把对应图片放进 `public`，再把这份数据提交到仓库。
 
 ### 从 Notion 导出
 
@@ -86,7 +92,7 @@ curl -s "https://api.notion.com/v1/data_sources/$NOTION_ISSUES_DATA_SOURCE/query
   -o issues.json
 ```
 
-条目库同样查询，保存为 `entries.json`。这里用 `Notion-Version: 2026-03-11`，响应会带上全部属性。如果改用 `2026-12-01`，必须在查询字符串里重复加上 `filter_properties`，把「标题、期号、日期、导读、状态、条目」或条目库的对应属性都列进去；不带这个参数时，响应里只剩标题，同步会因缺字段失败。
+条目库同样查询，保存为 `entries.json`。这里用 `Notion-Version: 2026-03-11`，响应会带上全部属性。如果改用 `2026-12-01`，必须在查询字符串里重复加上 `filter_properties`，把「标题、期号、日期、导读、封面、状态、条目」或条目库的对应属性（含「配图」）都列进去；不带这个参数时，响应里只剩标题，同步会因缺字段失败。
 
 如果响应里 `has_more` 是 `true`，用返回的 `next_cursor` 继续查询，把每一页的 `results` 合并到同一个数组，并把合并后的 `has_more` 设为 `false`。同步脚本看到 `has_more: true` 会直接报错，避免少同步几页。
 
@@ -109,7 +115,7 @@ curl -s "https://api.notion.com/v1/data_sources/$NOTION_ISSUES_DATA_SOURCE/query
 }
 ```
 
-扁平的条目用这些字段：`id`、`标题`、`所属期`、`分类`、`顺序`、`梳理`、`来源链接`、`来源名`。`所属期` 是 id 数组。
+扁平的条目用这些字段：`id`、`标题`、`所属期`、`分类`、`顺序`、`梳理`、`来源链接`、`来源名`。`所属期` 是 id 数组。期可以多一个可选的 `封面`，条目可以多一个可选的 `配图`，值都是站内路径。
 
 仓库里的示例输入：
 
@@ -143,13 +149,15 @@ npm run sync:issues -- issues.json entries.json
       "number": 1,
       "date": "2026-12-14",
       "intro": "这一期的导读。",
+      "cover": "/issues/1/cover.png",
       "entries": {
-        "models": [
+        "news": [
           {
             "title": "条目标题",
             "summary": "梳理",
             "sourceUrl": "https://example.com/post",
-            "sourceName": "来源名"
+            "sourceName": "来源名",
+            "image": "/issues/1/news-1.png"
           }
         ]
       }
@@ -158,7 +166,7 @@ npm run sync:issues -- issues.json entries.json
 }
 ```
 
-期号从新到旧。`entries` 的分类键按 `models`、`dev`、`research`、`industry`、`opinion` 排列，没有条目的分类不写。同一分类里的条目按 Notion 的「顺序」从小到大排列。
+期号从新到旧。`entries` 的分类键按 `news`、`tools`、`practice`、`reads` 排列，没有条目的分类不写。同一分类里的条目按 Notion 的「顺序」从小到大排列。`cover` 和 `image` 没有时不会写进文件。上面的例子带了这两个字段，只是为了展示路径长什么样。
 
 如果导出里没有任何已发布的期，脚本会把 `issues` 写成空数组。这时网站继续显示占位内容。
 

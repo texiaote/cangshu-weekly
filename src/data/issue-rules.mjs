@@ -3,11 +3,29 @@
  * 分类标识和顺序与 src/data/types.ts 的 CATEGORY_SLUGS 一致。
  */
 
-export const CATEGORY_SLUGS = ["models", "dev", "research", "industry", "opinion"];
+export const CATEGORY_SLUGS = ["news", "tools", "practice", "reads"];
 const CATEGORY_SLUG_SET = new Set(CATEGORY_SLUGS);
 
 function invalidEntry(number) {
   return new Error(`第 ${number} 期有条目缺少标题、梳理、来源名或 https 来源链接`);
+}
+
+function normalizeImagePath(value, label) {
+  if (value == null) return null;
+  if (typeof value !== "string") throw new Error(`${label}无效`);
+  const path = value.trim();
+  if (path.length === 0) return null;
+  const safe =
+    path.startsWith("/") &&
+    !path.includes("..") &&
+    !path.includes("//") &&
+    !path.includes("\\") &&
+    !path.includes("://") &&
+    !/\s/.test(path) &&
+    /^\/[A-Za-z0-9._/-]+$/.test(path) &&
+    /\.(png|jpe?g|webp|gif|avif)$/i.test(path);
+  if (!safe) throw new Error(`${label}无效：${path}`);
+  return path;
 }
 
 function normalizeEntry(item, number) {
@@ -19,7 +37,10 @@ function normalizeEntry(item, number) {
   if (title.length === 0 || summary.length === 0 || sourceName.length === 0 || !sourceUrl.startsWith("https://")) {
     throw invalidEntry(number);
   }
-  return { title, summary, sourceUrl, sourceName };
+  const entry = { title, summary, sourceUrl, sourceName };
+  const image = normalizeImagePath(item.image, `第 ${number} 期的条目「${title}」配图路径`);
+  if (image) entry.image = image;
+  return entry;
 }
 
 function normalizeIssue(issue, sourceLabel) {
@@ -62,7 +83,10 @@ function normalizeIssue(issue, sourceLabel) {
     throw new Error(`第 ${number} 期没有任何条目`);
   }
 
-  return { number, date: issue.date, intro: issue.intro.trim(), entries };
+  const normalized = { number, date: issue.date, intro: issue.intro.trim(), entries };
+  const cover = normalizeImagePath(issue.cover, `第 ${number} 期的封面路径`);
+  if (cover) normalized.cover = cover;
+  return normalized;
 }
 
 export function normalizeIssues(issues, sourceLabel) {

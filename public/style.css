@@ -53,11 +53,10 @@
   --sans: "Noto Sans CJK SC", "Noto Sans SC", "Source Han Sans SC", sans-serif;
   --measure: 900px;
 
-  --c-models: #E58A4A;
-  --c-dev: #5C9E6A;
-  --c-research: #4F86BE;
-  --c-industry: #A8744E;
-  --c-opinion: #D2648A;
+  --c-news: #E58A4A;
+  --c-tools: #5C9E6A;
+  --c-practice: #4F86BE;
+  --c-reads: #8A6FC0;
 }
 
 * { box-sizing: border-box; }
@@ -302,11 +301,10 @@ main { padding: 40px 0 50px; }
 }
 .chip .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--cat); }
 
-.cat-models   { --cat: var(--c-models); --wash: rgba(246, 180, 138, 0.85); }
-.cat-dev      { --cat: var(--c-dev); --wash: rgba(156, 197, 161, 0.85); }
-.cat-research { --cat: var(--c-research); --wash: rgba(143, 187, 227, 0.85); }
-.cat-industry { --cat: var(--c-industry); --wash: rgba(214, 176, 140, 0.85); }
-.cat-opinion  { --cat: var(--c-opinion); --wash: rgba(233, 139, 166, 0.8); }
+.cat-news     { --cat: var(--c-news); --wash: rgba(246, 180, 138, 0.85); }
+.cat-tools    { --cat: var(--c-tools); --wash: rgba(156, 197, 161, 0.85); }
+.cat-practice { --cat: var(--c-practice); --wash: rgba(143, 187, 227, 0.85); }
+.cat-reads    { --cat: var(--c-reads); --wash: rgba(182, 166, 224, 0.85); }
 
 /* ---------- 分类 ---------- */
 .group { margin: 0 0 44px; }
@@ -557,11 +555,10 @@ main { padding: 40px 0 50px; }
   text-shadow: 2px 2px 0 rgba(233, 139, 166, 0.28);
 }
 .page-title .icon { color: #8C78C8; width: 30px; height: 30px; }
-.page-head.cat-models   { --cat: var(--c-models); --wash: rgba(246, 180, 138, 0.85); }
-.page-head.cat-dev      { --cat: var(--c-dev); --wash: rgba(156, 197, 161, 0.85); }
-.page-head.cat-research { --cat: var(--c-research); --wash: rgba(143, 187, 227, 0.85); }
-.page-head.cat-industry { --cat: var(--c-industry); --wash: rgba(214, 176, 140, 0.85); }
-.page-head.cat-opinion  { --cat: var(--c-opinion); --wash: rgba(233, 139, 166, 0.8); }
+.page-head.cat-news     { --cat: var(--c-news); --wash: rgba(246, 180, 138, 0.85); }
+.page-head.cat-tools    { --cat: var(--c-tools); --wash: rgba(156, 197, 161, 0.85); }
+.page-head.cat-practice { --cat: var(--c-practice); --wash: rgba(143, 187, 227, 0.85); }
+.page-head.cat-reads    { --cat: var(--c-reads); --wash: rgba(182, 166, 224, 0.85); }
 .page-head[class*="cat-"] .page-title .icon {
   position: relative;
   width: 46px; height: 44px;
@@ -850,4 +847,68 @@ main { padding: 40px 0 50px; }
 
   .cat-tabs { gap: 8px 8px; }
   .cat-tabs a { font-size: 16px; padding: 1px 13px 3px; }
+}
+
+/* ---------- 大图版：封面和条目配图，拍立得白边 ---------- */
+.cover {
+  position: relative;
+  margin: 0;
+  background: #FFFDF8;
+  border-radius: 4px;
+  box-shadow: 0 6px 16px rgba(120, 90, 110, 0.16), 0 0 0 1px rgba(180, 160, 150, 0.18);
+}
+.cover.cover-top {
+  width: 100%;
+  margin: 18px 0;
+  padding: 10px 10px 12px;
+  transform: rotate(-0.6deg);
+}
+.cover::before {
+  content: "";
+  position: absolute;
+  top: -11px; left: 50%;
+  width: 78px; height: 22px;
+  margin-left: -39px;
+  background: rgba(244, 210, 122, 0.62);
+  transform: rotate(-3deg);
+  filter: url(#wc-soft);
+  z-index: 1;
+}
+.cover.cover-top img {
+  width: 100%;
+  aspect-ratio: 12 / 5;
+  object-fit: cover;
+  border-radius: 2px;
+}
+.latest-card .cover.cover-top + .intro { margin-top: 0; }
+.issue-hero .cover.cover-top { margin-top: 16px; }
+
+.entry.has-thumb { display: block; }
+.entry .thumb {
+  position: relative;
+  margin: 0;
+  background: #FFFDF8;
+  border-radius: 3px;
+  box-shadow: 0 4px 12px rgba(120, 90, 110, 0.14), 0 0 0 1px rgba(180, 160, 150, 0.16);
+}
+.entry .thumb.thumb-top {
+  display: block;
+  width: 100%;
+  margin: 4px 0 12px;
+  padding: 8px 8px 10px;
+  transform: rotate(-0.5deg);
+}
+.entry:nth-of-type(even) .thumb.thumb-top { transform: rotate(0.5deg); }
+.entry .thumb.thumb-top img {
+  width: 100%;
+  aspect-ratio: 12 / 5;
+  object-fit: cover;
+  border-radius: 2px;
+}
+
+@media (max-width: 640px) {
+  .cover.cover-top { width: 100%; max-width: none; margin: 14px 0; padding: 7px 7px 9px; transform: rotate(-0.5deg); }
+  .cover.cover-top img { aspect-ratio: 16 / 9; }
+  .entry .thumb.thumb-top { width: 100%; margin: 2px 0 10px; padding: 6px 6px 8px; }
+  .entry .thumb.thumb-top img { aspect-ratio: 16 / 9; }
 }

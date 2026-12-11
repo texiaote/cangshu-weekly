@@ -1,54 +1,48 @@
 import type { Category, CategorySlug } from "@/data/types";
 
-const MODELS: Category = {
-  slug: "models",
-  name: "模型与产品",
-  iconId: "i-models",
-  description: "查看该分类下各期的条目",
+const NEWS: Category = {
+  slug: "news",
+  name: "本周大事",
+  iconId: "i-news",
+  description: "这周 AI 与科技圈值得关注的动态",
 };
 
-const DEV: Category = {
-  slug: "dev",
-  name: "开发与工具",
-  iconId: "i-dev",
-  description: "查看该分类下各期的条目",
+const TOOLS: Category = {
+  slug: "tools",
+  name: "好用工具",
+  iconId: "i-tools",
+  description: "可以直接去试的工具、应用和开源项目",
 };
 
-const RESEARCH: Category = {
-  slug: "research",
-  name: "研究与论文",
-  iconId: "i-research",
-  description: "查看该分类下各期的条目",
+const PRACTICE: Category = {
+  slug: "practice",
+  name: "教程与实践",
+  iconId: "i-practice",
+  description: "使用技巧、工作流和经验总结",
 };
 
-const INDUSTRY: Category = {
-  slug: "industry",
-  name: "行业与公司",
-  iconId: "i-industry",
-  description: "查看该分类下各期的条目",
+const READS: Category = {
+  slug: "reads",
+  name: "深度阅读",
+  iconId: "i-reads",
+  description: "值得花时间读的长文、访谈与观点",
 };
 
-const OPINION: Category = {
-  slug: "opinion",
-  name: "观点与长文",
-  iconId: "i-opinion",
-  description: "查看该分类下各期的条目",
-};
+export const CATEGORIES: readonly Category[] = [NEWS, TOOLS, PRACTICE, READS];
 
-export const CATEGORIES: readonly Category[] = [MODELS, DEV, RESEARCH, INDUSTRY, OPINION];
+/** 旧分类地址。页面和重定向都把它们转到分类总览，避免留下打不开的页。 */
+export const LEGACY_CATEGORY_SLUGS = ["models", "dev", "research", "industry", "opinion"] as const;
 
 export function getCategory(slug: CategorySlug): Category {
   switch (slug) {
-    case "models":
-      return MODELS;
-    case "dev":
-      return DEV;
-    case "research":
-      return RESEARCH;
-    case "industry":
-      return INDUSTRY;
-    case "opinion":
-      return OPINION;
+    case "news":
+      return NEWS;
+    case "tools":
+      return TOOLS;
+    case "practice":
+      return PRACTICE;
+    case "reads":
+      return READS;
     default: {
       const exhaustive: never = slug;
       return exhaustive;
@@ -57,6 +51,18 @@ export function getCategory(slug: CategorySlug): Category {
 }
 
 export function isCategorySlug(value: string): value is CategorySlug {
+  switch (value) {
+    case "news":
+    case "tools":
+    case "practice":
+    case "reads":
+      return true;
+    default:
+      return false;
+  }
+}
+
+export function isLegacyCategorySlug(value: string): boolean {
   switch (value) {
     case "models":
     case "dev":
