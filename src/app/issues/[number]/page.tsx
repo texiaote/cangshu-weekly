@@ -1,0 +1,53 @@
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { IssueGroups } from "@/components/issue-groups";
+import { IssuePager } from "@/components/issue-pager";
+import { SiteFrame } from "@/components/site-frame";
+import { getIssue, getIssues, getIssueNeighbors, parseIssueNumber } from "@/data/issues";
+import { formatIssueLabel } from "@/lib/paths";
+
+type IssuePageProps = {
+  params: Promise<{ number: string }>;
+};
+
+export async function generateStaticParams() {
+  const issues = await getIssues();
+  return issues.map((issue) => ({ number: String(issue.number) }));
+}
+
+async function loadIssue(raw: string) {
+  const number = parseIssueNumber(raw);
+  if (number === null) return null;
+  return getIssue(number);
+}
+
+export async function generateMetadata({ params }: IssuePageProps): Promise<Metadata> {
+  const { number } = await params;
+  const issue = await loadIssue(number);
+  if (!issue) return { title: "没有这一页" };
+  return { title: formatIssueLabel(issue.number) };
+}
+
+export default async function IssuePage({ params }: IssuePageProps) {
+  const { number: raw } = await params;
+  const issue = await loadIssue(raw);
+  if (!issue) notFound();
+  const neighbors = await getIssueNeighbors(issue.number);
+
+  return (
+    <SiteFrame current={null}>
+      <div className="issue-hero">
+        <div className="issue-head">
+          <h2 className="issue-title">{formatIssueLabel(issue.number)}</h2>
+          <p className="issue-date">{issue.date}</p>
+        </div>
+        <section className="intro">
+          <h2>本期导读</h2>
+          <p>{issue.intro}</p>
+        </section>
+      </div>
+      <IssueGroups issue={issue} />
+      <IssuePager previous={neighbors.previous} next={neighbors.next} />
+    </SiteFrame>
+  );
+}
