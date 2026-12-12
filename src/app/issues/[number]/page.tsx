@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import { IssueCover } from "@/components/issue-cover";
 import { IssueGroups } from "@/components/issue-groups";
 import { IssuePager } from "@/components/issue-pager";
 import { SiteFrame } from "@/components/site-frame";
 import { getIssue, getIssues, getIssueNeighbors, parseIssueNumber } from "@/data/issues";
-import { formatIssueLabel } from "@/lib/paths";
+import { formatIssueLabel, issueSegment } from "@/lib/paths";
 
 type IssuePageProps = {
   params: Promise<{ number: string }>;
@@ -13,10 +13,11 @@ type IssuePageProps = {
 
 export async function generateStaticParams() {
   const issues = await getIssues();
-  return issues.map((issue) => ({ number: String(issue.number) }));
+  return issues.map((issue) => ({ number: issueSegment(issue.number) }));
 }
 
 async function loadIssue(raw: string) {
+  if (raw === "0") permanentRedirect("/issues/00/");
   const number = parseIssueNumber(raw);
   if (number === null) return null;
   return getIssue(number);

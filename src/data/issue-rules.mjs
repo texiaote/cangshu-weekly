@@ -6,8 +6,26 @@
 export const CATEGORY_SLUGS = ["news", "tools", "practice", "reads"];
 const CATEGORY_SLUG_SET = new Set(CATEGORY_SLUGS);
 
+// 期号 0 是测试期：页面写成「第 00 期」，地址段是 00。其余期号不补零。
+export function formatIssueLabel(number) {
+  return number === 0 ? "第 00 期" : `第 ${number} 期`;
+}
+
+export function issueSegment(number) {
+  return number === 0 ? "00" : String(number);
+}
+
+export function parseIssueSegment(value) {
+  if (typeof value !== "string") return null;
+  if (value === "0" || value === "00") return 0;
+  if (!/^[1-9]\d*$/.test(value)) return null;
+  const number = Number(value);
+  if (!Number.isSafeInteger(number)) return null;
+  return number;
+}
+
 function invalidEntry(number) {
-  return new Error(`第 ${number} 期有条目缺少标题、梳理、来源名或 https 来源链接`);
+  return new Error(`${formatIssueLabel(number)}有条目缺少标题、梳理、来源名或 https 来源链接`);
 }
 
 function normalizeImagePath(value, label) {
@@ -38,7 +56,7 @@ function normalizeEntry(item, number) {
     throw invalidEntry(number);
   }
   const entry = { title, summary, sourceUrl, sourceName };
-  const image = normalizeImagePath(item.image, `第 ${number} 期的条目「${title}」配图路径`);
+  const image = normalizeImagePath(item.image, `${formatIssueLabel(number)}的条目「${title}」配图路径`);
   if (image) entry.image = image;
   return entry;
 }
@@ -48,22 +66,22 @@ function normalizeIssue(issue, sourceLabel) {
     throw new Error(`${sourceLabel}里有无法识别的期`);
   }
   const number = issue.number;
-  if (!Number.isInteger(number) || number <= 0) {
+  if (!Number.isInteger(number) || number < 0) {
     throw new Error(`${sourceLabel}的期号无效：${String(number)}`);
   }
   if (typeof issue.date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(issue.date)) {
-    throw new Error(`第 ${number} 期的日期需要是 YYYY-MM-DD`);
+    throw new Error(`${formatIssueLabel(number)}的日期需要是 YYYY-MM-DD`);
   }
   if (typeof issue.intro !== "string" || issue.intro.trim().length === 0) {
-    throw new Error(`第 ${number} 期缺少导读`);
+    throw new Error(`${formatIssueLabel(number)}缺少导读`);
   }
   if (!issue.entries || typeof issue.entries !== "object" || Array.isArray(issue.entries)) {
-    throw new Error(`第 ${number} 期的条目格式无效`);
+    throw new Error(`${formatIssueLabel(number)}的条目格式无效`);
   }
 
   for (const key of Object.keys(issue.entries)) {
     if (!CATEGORY_SLUG_SET.has(key)) {
-      throw new Error(`第 ${number} 期有未知分类：${key}`);
+      throw new Error(`${formatIssueLabel(number)}有未知分类：${key}`);
     }
   }
 
@@ -72,7 +90,7 @@ function normalizeIssue(issue, sourceLabel) {
     const list = issue.entries[slug];
     if (list == null) continue;
     if (!Array.isArray(list)) {
-      throw new Error(`第 ${number} 期的条目格式无效`);
+      throw new Error(`${formatIssueLabel(number)}的条目格式无效`);
     }
     if (list.length === 0) continue;
     entries[slug] = list.map((item) => normalizeEntry(item, number));
@@ -80,11 +98,11 @@ function normalizeIssue(issue, sourceLabel) {
 
   const entryCount = CATEGORY_SLUGS.reduce((total, slug) => total + (entries[slug]?.length ?? 0), 0);
   if (entryCount === 0) {
-    throw new Error(`第 ${number} 期没有任何条目`);
+    throw new Error(`${formatIssueLabel(number)}没有任何条目`);
   }
 
   const normalized = { number, date: issue.date, intro: issue.intro.trim(), entries };
-  const cover = normalizeImagePath(issue.cover, `第 ${number} 期的封面路径`);
+  const cover = normalizeImagePath(issue.cover, `${formatIssueLabel(number)}的封面路径`);
   if (cover) normalized.cover = cover;
   return normalized;
 }

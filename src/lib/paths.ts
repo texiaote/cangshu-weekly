@@ -1,15 +1,14 @@
 import type { CategorySlug } from "@/data/types";
+import { formatIssueLabel, issueSegment } from "@/data/issue-rules.mjs";
+
+export { formatIssueLabel, issueSegment };
 
 export function issuePath(number: number): string {
-  return `/issues/${number}/`;
+  return `/issues/${issueSegment(number)}/`;
 }
 
 export function categoryPath(slug: CategorySlug): string {
   return `/categories/${slug}/`;
-}
-
-export function formatIssueLabel(number: number): string {
-  return `第 ${number} 期`;
 }
 
 export function leadSentence(intro: string): string {

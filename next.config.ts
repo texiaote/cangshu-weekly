@@ -6,11 +6,18 @@ const LEGACY_CATEGORY_SLUGS = ["models", "dev", "research", "industry", "opinion
 const nextConfig: NextConfig = {
   trailingSlash: true,
   async redirects() {
-    return LEGACY_CATEGORY_SLUGS.map((slug) => ({
-      source: `/categories/${slug}`,
-      destination: "/categories/",
-      permanent: true,
-    }));
+    return [
+      ...LEGACY_CATEGORY_SLUGS.map((slug) => ({
+        source: `/categories/${slug}`,
+        destination: "/categories/",
+        permanent: true,
+      })),
+      {
+        source: "/issues/0",
+        destination: "/issues/00/",
+        permanent: true,
+      },
+    ];
   },
 };
 

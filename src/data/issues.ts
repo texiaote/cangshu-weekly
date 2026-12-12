@@ -1,4 +1,4 @@
-import { normalizeIssues } from "@/data/issue-rules.mjs";
+import { normalizeIssues, parseIssueSegment } from "@/data/issue-rules.mjs";
 import { placeholderIssues } from "@/data/placeholder-issues";
 import publishedFile from "@/data/published-issues.json";
 import type { CategorySlug, Entry, Issue } from "@/data/types";
@@ -83,8 +83,5 @@ export async function getCategoryFeed(slug: CategorySlug): Promise<CategoryFeedI
 }
 
 export function parseIssueNumber(value: string): number | null {
-  if (!/^[1-9]\d*$/.test(value)) return null;
-  const number = Number(value);
-  if (!Number.isSafeInteger(number)) return null;
-  return number;
+  return parseIssueSegment(value);
 }
