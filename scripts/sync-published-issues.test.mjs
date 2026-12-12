@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
-import { normalizeIssues } from "../src/data/issue-rules.mjs";
+import { formatIssueLabel, issueSegment, normalizeIssues, parseIssueSegment } from "../src/data/issue-rules.mjs";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const script = join(root, "scripts/sync-published-issues.mjs");
@@ -403,6 +403,96 @@ test("封面和配图路径会写入，空路径省略，外链路径失败", ()
   assert.match(failed.stderr, /第 4 期的封面路径无效/);
   assert.equal(existsSync(badOut), false);
 });
+
+test("期号 0 可以通过校验，负数和非整数仍然无效", () => {
+  const issue = normalizeIssues([sampleIssue(0)], "已发布数据")[0];
+  assert.equal(issue.number, 0);
+  assert.throws(() => normalizeIssues([sampleIssue(-1)], "已发布数据"), /期号无效：-1/);
+  assert.throws(() => normalizeIssues([sampleIssue(1.5)], "已发布数据"), /期号无效：1.5/);
+  assert.throws(() => normalizeIssues([sampleIssue(0), sampleIssue(0)], "已发布数据"), /期号重复：0/);
+});
+
+test("期号 0 显示为第 00 期，地址段是 00，其他期号不变", () => {
+  assert.equal(formatIssueLabel(0), "第 00 期");
+  assert.equal(formatIssueLabel(1), "第 1 期");
+  assert.equal(formatIssueLabel(12), "第 12 期");
+  assert.equal(issueSegment(0), "00");
+  assert.equal(issueSegment(1), "1");
+  assert.equal(issueSegment(12), "12");
+});
+
+test("单期地址接受 00 和 0，不把前导零当成其他期号", () => {
+  assert.equal(parseIssueSegment("00"), 0);
+  assert.equal(parseIssueSegment("0"), 0);
+  assert.equal(parseIssueSegment("1"), 1);
+  assert.equal(parseIssueSegment("12"), 12);
+  assert.equal(parseIssueSegment("01"), null);
+  assert.equal(parseIssueSegment("001"), null);
+  assert.equal(parseIssueSegment(""), null);
+});
+
+test("同步接受期号 0，缺少导读时说第 00 期", () => {
+  const published = writePair(
+    [{ id: "a", 期号: 0, 日期: "2026-12-12", 导读: "测试期导读。", 状态: "已发布", 条目: ["e1"] }],
+    [flatEntry("e1", "a", { 标题: "测试条目" })],
+  );
+  const out = join(published.dir, "out.json");
+  const result = run([published.issuesPath, published.entriesPath, "--out", out]);
+  assert.equal(result.status, 0, result.stderr);
+  const data = JSON.parse(readFileSync(out, "utf8"));
+  assert.equal(data.issues[0].number, 0);
+  assert.equal(data.issues[0].entries.news[0].title, "测试条目");
+
+  const invalid = writePair(
+    [{ id: "a", 期号: 0, 日期: "2026-12-12", 导读: "  ", 状态: "已发布", 条目: ["e1"] }],
+    [flatEntry("e1", "a")],
+  );
+  const invalidOut = join(invalid.dir, "out.json");
+  const failed = run([invalid.issuesPath, invalid.entriesPath, "--out", invalidOut]);
+  assert.notEqual(failed.status, 0);
+  assert.match(failed.stderr, /第 00 期缺少导读/);
+  assert.doesNotMatch(failed.stderr, /第 0 期/);
+  assert.equal(existsSync(invalidOut), false);
+});
+
+test("同步仍然拒绝负数期号", () => {
+  const { dir, issuesPath, entriesPath } = writePair(
+    [{ id: "a", 期号: -1, 日期: "2026-12-12", 导读: "甲", 状态: "已发布", 条目: ["e1"] }],
+    [flatEntry("e1", "a")],
+  );
+  const out = join(dir, "out.json");
+  const result = run([issuesPath, entriesPath, "--out", out]);
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /期号无效：-1/);
+  assert.equal(existsSync(out), false);
+});
+
+test("已发布的第 00 期原文能通过校验且不被改写", () => {
+  const raw = JSON.parse(readFileSync(join(root, "src/data/published-issues.json"), "utf8"));
+  const normalized = normalizeIssues(raw.issues, "已发布数据");
+  assert.equal(normalized.length, 1);
+  assert.deepEqual(normalized[0], raw.issues[0]);
+  assert.equal(formatIssueLabel(normalized[0].number), "第 00 期");
+  assert.equal(issueSegment(normalized[0].number), "00");
+});
+
+function sampleIssue(number) {
+  return {
+    number,
+    date: "2026-12-12",
+    intro: "导读",
+    entries: {
+      news: [
+        {
+          title: "标题",
+          summary: "梳理",
+          sourceUrl: "https://example.com/a",
+          sourceName: "来源",
+        },
+      ],
+    },
+  };
+}
 
 function flatEntry(id, issueId, overrides = {}) {
   return {

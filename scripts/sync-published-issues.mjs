@@ -9,7 +9,7 @@
 import { readFileSync, renameSync, unlinkSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { CATEGORY_SLUGS, normalizeIssues } from "../src/data/issue-rules.mjs";
+import { CATEGORY_SLUGS, formatIssueLabel, normalizeIssues } from "../src/data/issue-rules.mjs";
 
 const CATEGORY_NAME_TO_SLUG = new Map([
   ["本周大事", "news"],
@@ -228,20 +228,20 @@ function parseIssueRecord(record, index) {
   if (status === "草稿") {
     return { kind: "draft", id, entryIds: entryIds ?? [] };
   }
-  const label = Number.isInteger(number) && number > 0 ? `第 ${number} 期` : `期数页 ${id}`;
+  const label = Number.isInteger(number) && number >= 0 ? formatIssueLabel(number) : `期数页 ${id}`;
   if (status !== "已发布") {
     throw new SyncError(`${label}的状态无法识别：${status}。只接受「已发布」或「草稿」。`);
   }
-  if (!Number.isInteger(number) || number <= 0) {
+  if (!Number.isInteger(number) || number < 0) {
     throw new SyncError(`期数页 ${id} 的期号无效：${String(number)}`);
   }
-  if (date == null) throw new SyncError(`第 ${number} 期的日期需要是 YYYY-MM-DD`);
-  if (typeof intro !== "string") throw new SyncError(`第 ${number} 期缺少导读`);
-  if (entryIds == null) throw new SyncError(`第 ${number} 期的条目关系无效`);
+  if (date == null) throw new SyncError(`${formatIssueLabel(number)}的日期需要是 YYYY-MM-DD`);
+  if (typeof intro !== "string") throw new SyncError(`${formatIssueLabel(number)}缺少导读`);
+  if (entryIds == null) throw new SyncError(`${formatIssueLabel(number)}的条目关系无效`);
   if (new Set(entryIds).size !== entryIds.length) {
-    throw new SyncError(`第 ${number} 期的条目关系里有重复 id`);
+    throw new SyncError(`${formatIssueLabel(number)}的条目关系里有重复 id`);
   }
-  const cover = readOptionalImagePath(source["封面"], `第 ${number} 期的封面路径`);
+  const cover = readOptionalImagePath(source["封面"], `${formatIssueLabel(number)}的封面路径`);
   return { kind: "published", id, number, date, intro, entryIds, cover };
 }
 
@@ -264,15 +264,15 @@ function parseEntryRecord(record, index, issuesById) {
 
   const categoryName = readSelectName(source["分类"]);
   const slug = categoryName == null ? undefined : CATEGORY_NAME_TO_SLUG.get(categoryName);
-  if (!slug) throw new SyncError(`第 ${issue.number} 期有未知分类：${categoryName ?? "（空）"}`);
+  if (!slug) throw new SyncError(`${formatIssueLabel(issue.number)}有未知分类：${categoryName ?? "（空）"}`);
   const order = readNumber(source["顺序"]);
   if (typeof order !== "number" || !Number.isFinite(order)) {
-    throw new SyncError(`第 ${issue.number} 期的条目「${label}」的顺序需要是数字`);
+    throw new SyncError(`${formatIssueLabel(issue.number)}的条目「${label}」的顺序需要是数字`);
   }
   const summary = readRichText(source["梳理"]);
   const sourceUrl = readUrl(source["来源链接"]);
   const sourceName = readRichText(source["来源名"]);
-  const image = readOptionalImagePath(source["配图"], `第 ${issue.number} 期的条目「${label}」配图路径`);
+  const image = readOptionalImagePath(source["配图"], `${formatIssueLabel(issue.number)}的条目「${label}」配图路径`);
   const entry = {
     title: typeof title === "string" ? title : "",
     summary: typeof summary === "string" ? summary : "",
@@ -301,7 +301,7 @@ function sameMembers(left, right) {
 function relationMismatch(issue, linkedIds, relationIds) {
   const missing = [...relationIds].filter((id) => !linkedIds.has(id)).sort();
   const extra = [...linkedIds].filter((id) => !relationIds.has(id)).sort();
-  const parts = [`第 ${issue.number} 期的「条目」关系和条目库的「所属期」不一致。`];
+  const parts = [`${formatIssueLabel(issue.number)}的「条目」关系和条目库的「所属期」不一致。`];
   if (missing.length > 0) parts.push(`期数里有、但条目未指回这一期：${missing.join("、")}`);
   if (extra.length > 0) parts.push(`条目指到这一期、但期数的条目关系里没有：${extra.join("、")}`);
   return parts.join("");
@@ -354,10 +354,10 @@ export function buildPublishedIssues(issuesData, entriesData) {
     const grouped = new Map(CATEGORY_SLUGS.map((slug) => [slug, []]));
     for (const entry of linked) {
       const bucket = grouped.get(entry.slug);
-      if (!bucket) throw new SyncError(`第 ${issue.number} 期有未知分类：${entry.slug}`);
+      if (!bucket) throw new SyncError(`${formatIssueLabel(issue.number)}有未知分类：${entry.slug}`);
       if (bucket.some((item) => item.order === entry.order)) {
         const categoryName = SLUG_TO_NAME.get(entry.slug) ?? entry.slug;
-        throw new SyncError(`第 ${issue.number} 期的「${categoryName}」里有重复的顺序：${entry.order}`);
+        throw new SyncError(`${formatIssueLabel(issue.number)}的「${categoryName}」里有重复的顺序：${entry.order}`);
       }
       bucket.push(entry);
     }

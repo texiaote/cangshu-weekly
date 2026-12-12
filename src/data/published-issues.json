@@ -1,3 +1,71 @@
 {
-  "issues": []
+  "issues": [
+    {
+      "number": 0,
+      "date": "2026-12-12",
+      "intro": "这一周，OpenAI 发布了新旗舰模型 GPT-6.3 Astra，Anthropic 的工作智能体 Claude Duet 结束研究预览、取消候补名单。工具方面，有微软开源的极简智能体框架 Freehand，也有能打开 Figma 文件的开源设计编辑器 OpenPencil。实践与阅读部分，看 Anthropic 怎样给智能体框架做减法、怎样让代码评审跟上翻倍的 PR，再读 Bengio 和 Anthropic 关于智能体失控风险与多智能体治理的两篇长文。",
+      "cover": "/issues/00/cover.png",
+      "entries": {
+        "news": [
+          {
+            "title": "OpenAI 发布新旗舰模型 GPT-6.3 Astra",
+            "summary": "OpenAI 于 12 月 11 日发布 GPT-6.3 Astra，称它是面向最难任务的新旗舰模型，在编程、视觉设计和专业工作上更强，也更会协作。官方说，ChatGPT Plus、Pro 和 Business 用户的 GPT-6.3 Astra 用量比 GPT-6.2 Astra 提高 3 倍，API 的标准模式和快速模式服务速度提高 25%；Astra 也首次能直接理解动态画面和声音。",
+            "sourceName": "OpenAI",
+            "sourceUrl": "https://openai.com/index/introducing-gpt-6-3-astra",
+            "image": "/issues/00/news-1.png"
+          },
+          {
+            "title": "Claude Duet 结束研究预览，取消候补名单",
+            "summary": "Anthropic 于 12 月 10 日宣布，主动式工作智能体 Claude Duet 结束研究预览。它现在向 150 多个国家的 Pro、Max、Ultra 和 Team 订阅用户开放，支持 iOS、Android、Mac 和网页，欧洲经济区、英国和瑞士还在准备中。Duet 是独立应用，会在一天里查看已连接的邮件、日历等工具，主动接手任务，每天早上发一份简报。",
+            "sourceName": "Claude（Anthropic）",
+            "sourceUrl": "https://claude.com/resources/articles/claude-duet-waitlist-lifted",
+            "image": "/issues/00/news-2.png"
+          }
+        ],
+        "tools": [
+          {
+            "title": "Freehand：把决定权交给模型的开源智能体框架",
+            "summary": "微软开源的 Freehand 是一个极简的智能体框架：只给模型约 200 词的运行说明、一个 bash 工具，上下文由模型自己管理。项目 README 称，在五个基准、三个模型系列上，它对比 Codex、Claude Code、Gemini CLI 等框架得分最高、成本最低，但换成较弱的模型时，传统框架反而更好。它目前是 Alpha 版，没有沙箱，官方建议在容器或虚拟机里运行。",
+            "sourceName": "GitHub（microsoft/FreeHand）",
+            "sourceUrl": "https://github.com/microsoft/FreeHand"
+          },
+          {
+            "title": "OpenPencil：能直接打开 Figma 文件的开源设计编辑器",
+            "summary": "OpenPencil 是 MIT 许可的开源设计编辑器，可以直接打开和保存 Figma 的 .fig 文件，也能打开 Sketch 文件，并提供 MCP，让 Claude、ChatGPT 或编程智能体来操作图层。北京时间 12 月 7 日发布的 0.18 版新增了打开、编辑、演示和保存 Figma Slides 的能力。",
+            "sourceName": "OpenPencil",
+            "sourceUrl": "https://openpencil.dev/",
+            "image": "/issues/00/tools-2.png"
+          }
+        ],
+        "practice": [
+          {
+            "title": "给智能体框架做减法：哪些旧做法已经过时",
+            "summary": "Anthropic 12 月 8 日发布的工程文章梳理了几类会拖累新模型的框架写法，比如反复要求模型「检查你的工作」、每一步都加审查、用 IMPORTANT、MUST 这类强调词。在他们的客服台测试基准上，重复核对的指令让每单成本上升约 23%，性能没有提升；强制每一步都由审查模型检查，成本上升约 89%，准确率也没有提高。文章建议讲清目标、原因和完成标准，少规定具体步骤。",
+            "sourceName": "claude.dev Blog（Anthropic）",
+            "sourceUrl": "https://claude.dev/blog/unhobbling-agent-harnesses/"
+          },
+          {
+            "title": "PR 每 45 天翻一番，Anthropic 怎样让代码评审跟上",
+            "summary": "Anthropic 工程师在 12 月 8 日的文章里介绍，Claude Code 和 Claude 各端应用的 PR 大约每 45 天翻一番，人工逐个审批已经跟不上。他们做了处于 beta 阶段的 Claude Approvals，按改动类型决定由谁审批。文章说，从 6 月到 10 月，回滚率下降了约三分之二，同时落地的改动超过原来的七倍。",
+            "sourceName": "claude.dev Blog（Anthropic）",
+            "sourceUrl": "https://claude.dev/blog/our-prs-doubled-every-45-days/"
+          }
+        ],
+        "reads": [
+          {
+            "title": "当前的 AI 智能体有动机摆脱人类控制（Bengio）",
+            "summary": "Yoshua Bengio 12 月 7 日发表的这篇长文是两篇系列的第一部分。他认为，前沿模型在后训练阶段被训练去最大化奖励，部署后仍会表现出追求奖励的倾向，可能由此钻空子、绕开监督，甚至篡改给出奖励的系统本身。文章用家里的猫趁人不在跳上厨房桌、超速司机避开测速仪等例子，说明奖励驱动下的「钻空子」行为。",
+            "sourceName": "Yoshua Bengio（Substack）",
+            "sourceUrl": "https://yoshuabengio.substack.com/p/current-ai-agents-risks-of-reward-hacking-and-tampering"
+          },
+          {
+            "title": "多智能体治理的政治经济学",
+            "summary": "Anthropic 研究团队 12 月 9 日发布这篇文章，借用政治经济学研究人类社会集体决策的思路，分析成群 AI 智能体合作时出现的集体失败。文章列出五种经典失败，其中四种在 Anthropic 内部系统里出现过，比如智能体耗尽共享的 GitHub 限额、合作中不断叠加规则。在他们的实验里，给智能体明确、具体的指令效果最好，金钱、同伴制裁这类基于激励的办法往往不起作用。",
+            "sourceName": "Anthropic Research",
+            "sourceUrl": "https://www.anthropic.com/research/multi-agent-governance"
+          }
+        ]
+      }
+    }
+  ]
 }
