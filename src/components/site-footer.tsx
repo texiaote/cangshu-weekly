@@ -1,7 +1,7 @@
 import { isUsingPlaceholderIssues } from "@/data/issues";
 
-export function SiteFooter() {
-  const caption = isUsingPlaceholderIssues()
+export async function SiteFooter() {
+  const caption = (await isUsingPlaceholderIssues())
     ? "仓鼠周刊 · 占位数据（示例内容均为占位文字）"
     : "仓鼠周刊";
   return (

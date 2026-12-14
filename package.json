@@ -8,7 +8,9 @@
     "start": "next start",
     "typecheck": "tsc --noEmit",
     "sync:issues": "node scripts/sync-published-issues.mjs",
-    "test:sync": "node --test scripts/sync-published-issues.test.mjs"
+    "test": "node --test scripts/sync-published-issues.test.mjs src/data/notion-source.test.mjs",
+    "test:sync": "node --test scripts/sync-published-issues.test.mjs",
+    "test:notion": "node --test src/data/notion-source.test.mjs"
   },
   "dependencies": {
     "next": "^16.5.1",

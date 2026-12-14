@@ -4,7 +4,7 @@ import type { Entry, Issue } from "@/data/types";
  * 占位周刊。期号、日期和分类分布是假的，用来把页面跑起来。
  * 正文沿用设计稿里的占位句，避免被当成已经发布的内容。
  * 最新一期按设计稿放了封面和部分条目配图。
- * published-issues.json 里没有已发布的期时，issues.ts 会回退到这里。
+ * Notion 和 published-issues.json 都没有可显示的期时，issues.ts 会回退到这里。
  */
 
 const SUMMARY =

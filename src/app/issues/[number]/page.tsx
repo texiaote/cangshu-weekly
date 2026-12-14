@@ -11,6 +11,8 @@ type IssuePageProps = {
   params: Promise<{ number: string }>;
 };
 
+export const dynamicParams = true;
+
 export async function generateStaticParams() {
   const issues = await getIssues();
   return issues.map((issue) => ({ number: issueSegment(issue.number) }));

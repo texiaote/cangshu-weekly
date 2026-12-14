@@ -16,7 +16,7 @@ export type Entry = {
   summary: string;
   sourceUrl: string;
   sourceName: string;
-  /** 站内配图路径，例如 `/issues/12/news-1.png`。没有配图时省略。 */
+  /** 站内配图路径，例如 `/issues/12/news-1.png`，或 Notion 文件的站内代理路径。没有配图时省略。 */
   image?: string;
 };
 
@@ -24,7 +24,7 @@ export type Issue = {
   number: number;
   date: string;
   intro: string;
-  /** 站内封面路径，例如 `/issues/12/cover.png`。没有封面时省略。 */
+  /** 站内封面路径，例如 `/issues/12/cover.png`，或 Notion 文件的站内代理路径。没有封面时省略。 */
   cover?: string;
   entries: Partial<Record<CategorySlug, Entry[]>>;
 };

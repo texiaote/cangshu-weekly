@@ -1,12 +1,22 @@
+import { cache } from "react";
+import { unstable_cache } from "next/cache";
 import { normalizeIssues, parseIssueSegment } from "@/data/issue-rules.mjs";
 import { placeholderIssues } from "@/data/placeholder-issues";
 import publishedFile from "@/data/published-issues.json";
+import {
+  NOTION_REVALIDATE_SECONDS,
+  readPublishedIssuesFromNotion,
+  readServerEnv,
+  selectIssueSource,
+  type IssueSource,
+} from "@/data/notion-source.mjs";
 import type { CategorySlug, Entry, Issue } from "@/data/types";
 
 /**
  * 周刊数据的唯一读取入口。
- * 有已发布的期时读 published-issues.json；issues 为空时回退到占位内容。
- * 页面只调用下面这些函数，不要在别处读数据文件。
+ * 服务端向 Notion 查询状态为「已发布」的期，结果缓存 60 秒，所以新发布的一期不用重新部署。
+ * Notion 没有密钥、请求失败、数据不合格，或还没有任何已发布的期时，改用 published-issues.json。
+ * 这份回退文件也是空的，才使用占位内容。页面只调用下面这些函数。
  */
 
 export type CategoryFeedItem = {
@@ -19,7 +29,7 @@ export type IssueNeighbors = {
   next: Issue | null;
 };
 
-function readPublishedIssues(): unknown[] {
+function readLocalIssues(): unknown[] {
   if (typeof publishedFile !== "object" || publishedFile === null || !("issues" in publishedFile)) {
     throw new Error("已发布数据缺少 issues 数组");
   }
@@ -29,19 +39,51 @@ function readPublishedIssues(): unknown[] {
   return publishedFile.issues;
 }
 
-function loadIssues(): { issues: Issue[]; placeholder: boolean } {
-  const published = readPublishedIssues();
-  const placeholder = published.length === 0;
-  const issues = normalizeIssues(placeholder ? placeholderIssues : published, placeholder ? "占位数据" : "已发布数据");
-  return { issues, placeholder };
+async function loadIssueSourceUncached(): Promise<IssueSource> {
+  let notion: Awaited<ReturnType<typeof readPublishedIssuesFromNotion>>;
+  try {
+    notion = await readPublishedIssuesFromNotion({
+      token: readServerEnv("NOTION_TOKEN"),
+      issuesDataSourceId: readServerEnv("NOTION_ISSUES_DATA_SOURCE"),
+      entriesDataSourceId: readServerEnv("NOTION_ENTRIES_DATA_SOURCE"),
+      fetchImpl: (input, init) => fetch(input, init),
+      log: (message) => {
+        console.warn(`[cangshu] ${message}`);
+      },
+    });
+  } catch {
+    console.warn("[cangshu] 读取 Notion 失败，网站改用仓库里的已发布数据。");
+    notion = { ok: false, reason: "failed" };
+  }
+
+  try {
+    return selectIssueSource({
+      notion,
+      localIssues: readLocalIssues(),
+      placeholderIssues,
+    });
+  } catch {
+    console.warn("[cangshu] 仓库里的已发布数据也无法使用，网站改用占位内容。");
+    return {
+      issues: normalizeIssues(placeholderIssues, "占位数据"),
+      placeholder: true,
+      source: "local-after-notion-error",
+    };
+  }
 }
 
-export function isUsingPlaceholderIssues(): boolean {
-  return loadIssues().placeholder;
+const loadIssueSourceCached = unstable_cache(loadIssueSourceUncached, ["cangshu-published-issues"], {
+  revalidate: NOTION_REVALIDATE_SECONDS,
+});
+
+const loadIssueSource = cache(async () => loadIssueSourceCached());
+
+export async function isUsingPlaceholderIssues(): Promise<boolean> {
+  return (await loadIssueSource()).placeholder;
 }
 
 export async function getIssues(): Promise<Issue[]> {
-  return loadIssues().issues;
+  return (await loadIssueSource()).issues;
 }
 
 export async function getLatestIssue(): Promise<Issue | null> {
