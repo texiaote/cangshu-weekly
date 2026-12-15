@@ -54,9 +54,10 @@ export async function getIssue(number: number): Promise<Issue | null> {
   return issues.find((issue) => issue.number === number) ?? null;
 }
 
-export async function getPastIssues(limit: number): Promise<Issue[]> {
+/** 比最新一期更早的期，按期号从新到旧。没有更早的期时返回空数组。 */
+export async function getPastIssues(): Promise<Issue[]> {
   const issues = await getIssues();
-  return issues.slice(1, 1 + limit);
+  return issues.slice(1);
 }
 
 export async function getIssueNeighbors(number: number): Promise<IssueNeighbors> {

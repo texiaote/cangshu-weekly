@@ -188,14 +188,16 @@ img { max-width: 100%; height: auto; display: block; }
 /* ---------- 主体 ---------- */
 main { padding: 40px 0 50px; }
 
-/* 最新一期：水彩晕染的圆角画纸 */
-.latest-card {
+/* 首页最新一期：整块可点进单期页 */
+.hero-issue {
+  display: block;
   position: relative;
-  padding: 34px 44px 30px;
-  margin: 0 0 56px;
+  padding: 36px 44px 34px;
+  margin: 0 0 48px;
   isolation: isolate;
+  color: inherit;
 }
-.latest-card::before {
+.hero-issue::before {
   content: "";
   position: absolute;
   inset: -6px;
@@ -210,10 +212,15 @@ main { padding: 40px 0 50px; }
   filter: url(#wc-edge);
   box-shadow: 0 10px 30px rgba(120, 90, 110, 0.10);
 }
-.latest-top {
+.hero-issue:focus-visible {
+  outline: 3px solid rgba(140, 120, 200, 0.9);
+  outline-offset: 8px;
+  border-radius: 22px;
+}
+.hero-top {
   display: flex;
   align-items: baseline;
-  gap: 16px;
+  gap: 18px;
   flex-wrap: wrap;
 }
 .badge {
@@ -245,19 +252,31 @@ main { padding: 40px 0 50px; }
   line-height: 1.25;
   letter-spacing: 0.06em;
 }
-.latest-card .issue-title { font-family: var(--hand); font-weight: 400; font-size: 54px; color: #4A3F5C; }
+.hero-issue .issue-title {
+  font-family: var(--hand);
+  font-weight: 400;
+  font-size: 72px;
+  line-height: 1.05;
+  color: #4A3F5C;
+  margin: 0;
+  letter-spacing: 0.04em;
+}
 .issue-date {
   margin: 0 0 0 auto;
   color: var(--muted);
   font-size: 14px;
 }
-.latest-card .intro {
-  margin: 14px 0 18px;
+.hero-issue .issue-date {
+  margin: 0 0 0 auto;
+  font-size: 16px;
+}
+.hero-issue .intro {
+  margin: 8px 0 0;
   padding: 6px 0 4px 18px;
   border-left: 0;
   position: relative;
 }
-.latest-card .intro::before {
+.hero-issue .intro::before {
   content: "";
   position: absolute;
   left: 0; top: 4px; bottom: 4px;
@@ -479,6 +498,101 @@ main { padding: 40px 0 50px; }
   filter: url(#wc-soft);
 }
 
+/* 首页往期：比最新一期更早，封面在左，导读最多三行 */
+.past-head {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  margin: 8px 0 18px;
+}
+.past-head h2 {
+  font-family: var(--hand);
+  font-weight: 400;
+  font-size: 32px;
+  margin: 0;
+  color: #4A3F5C;
+  letter-spacing: 0.08em;
+}
+.past-head p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+.past-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  margin: 0;
+  padding: 0;
+}
+.past-list li { margin: 0; padding: 0; }
+.past-row {
+  display: grid;
+  grid-template-columns: 280px 1fr;
+  gap: 22px;
+  align-items: center;
+  padding: 16px 18px;
+  position: relative;
+  isolation: isolate;
+  color: inherit;
+}
+.past-row.past-row-plain { grid-template-columns: 1fr; }
+.past-row::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: 22px;
+  background: rgba(255, 252, 246, 0.72);
+  box-shadow: 0 6px 18px rgba(120, 90, 110, 0.08);
+}
+.past-row:hover::before { background: rgba(255, 252, 246, 0.92); }
+.past-row:focus-visible {
+  outline: 3px solid rgba(140, 120, 200, 0.9);
+  outline-offset: 3px;
+  border-radius: 22px;
+}
+.past-row .thumb {
+  position: relative;
+  margin: 0;
+  background: #FFFDF8;
+  border-radius: 4px;
+  padding: 7px 7px 9px;
+  box-shadow: 0 6px 16px rgba(120, 90, 110, 0.16), 0 0 0 1px rgba(180, 160, 150, 0.18);
+  transform: rotate(-0.6deg);
+}
+.past-row .thumb img {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border-radius: 2px;
+}
+.past-meta {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  margin-bottom: 6px;
+}
+.past-meta .no {
+  font-family: var(--hand);
+  font-size: 30px;
+  color: #3E3849;
+  letter-spacing: 0.04em;
+}
+.past-meta .date { color: var(--muted); font-size: 14px; }
+.past-row .blurb {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: 16px;
+  line-height: 1.75;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  overflow: hidden;
+}
+
 /* ---------- 页脚 ---------- */
 .site-footer { padding: 30px 0 44px; color: #6E6579; font-size: 14px; }
 .site-footer .wrap { text-align: center; position: relative; padding-top: 22px; }
@@ -513,11 +627,17 @@ main { padding: 40px 0 50px; }
   .nav a { font-size: 18px; padding: 3px 18px 5px; }
   main { padding: 28px 0 40px; }
 
-  .latest-card { padding: 24px 18px 22px; margin-bottom: 42px; }
-  .latest-top { gap: 8px 12px; }
-  .latest-card .issue-title { font-size: 38px; }
-  .latest-card .issue-date { margin-left: 0; }
-  .latest-card .intro { padding-left: 14px; }
+  .hero-issue { padding: 24px 18px 22px; margin-bottom: 36px; }
+  .hero-top { gap: 8px 12px; }
+  .hero-issue .issue-title { font-size: 48px; }
+  .hero-issue .issue-date { margin-left: 0; }
+  .hero-issue .intro { padding-left: 14px; }
+  .past-row {
+    grid-template-columns: 1fr;
+    gap: 12px;
+    padding: 14px;
+  }
+  .past-meta .no { font-size: 26px; }
 
   .group-title .pill { font-size: 22px; }
   .entry { padding: 12px 2px 12px 50px; }
@@ -880,7 +1000,8 @@ main { padding: 40px 0 50px; }
   object-fit: cover;
   border-radius: 2px;
 }
-.latest-card .cover.cover-top + .intro { margin-top: 0; }
+.hero-issue .cover.cover-top { margin: 22px 0 18px; }
+.hero-issue .cover.cover-top img { aspect-ratio: 16 / 9; }
 .issue-hero .cover.cover-top { margin-top: 16px; }
 
 .entry.has-thumb { display: block; }

@@ -1,14 +1,9 @@
 import Link from "next/link";
 import { IssueCover } from "@/components/issue-cover";
-import { IssueGroups } from "@/components/issue-groups";
-import { IssueList } from "@/components/issue-list";
+import { PastIssueList } from "@/components/past-issue-list";
 import { SiteFrame } from "@/components/site-frame";
-import { Icon } from "@/components/svg-sprite";
 import { getLatestIssue, getPastIssues } from "@/data/issues";
-import { categoryPath, formatIssueLabel } from "@/lib/paths";
-import { visibleGroups } from "@/lib/view";
-
-const HOME_PAST_LIMIT = 3;
+import { formatIssueLabel, issuePath } from "@/lib/paths";
 
 export default async function HomePage() {
   const latest = await getLatestIssue();
@@ -23,13 +18,12 @@ export default async function HomePage() {
     );
   }
 
-  const groups = visibleGroups(latest);
-  const past = await getPastIssues(HOME_PAST_LIMIT);
+  const past = await getPastIssues();
 
   return (
     <SiteFrame current="home">
-      <section className="latest-card">
-        <div className="latest-top">
+      <Link className="hero-issue" href={issuePath(latest.number)}>
+        <div className="hero-top">
           <span className="badge">最新一期</span>
           <h2 className="issue-title">{formatIssueLabel(latest.number)}</h2>
           <p className="issue-date">{latest.date}</p>
@@ -39,28 +33,14 @@ export default async function HomePage() {
           <h2>本期导读</h2>
           <p>{latest.intro}</p>
         </section>
-        <div className="chips">
-          {groups.map((group) => (
-            <Link key={group.category.slug} className={`chip cat-${group.category.slug}`} href={categoryPath(group.category.slug)}>
-              <span className="dot" />
-              {group.category.name}
-            </Link>
-          ))}
+      </Link>
+      <section className="past" aria-labelledby="past-heading">
+        <div className="past-head">
+          <h2 id="past-heading">往期</h2>
+          <p>按期号倒序排列</p>
         </div>
+        <PastIssueList issues={past} />
       </section>
-      <IssueGroups issue={latest} />
-      {past.length > 0 ? (
-        <>
-          <h2 className="section-label">
-            <Icon id="i-seed" />
-            往期
-          </h2>
-          <IssueList issues={past} />
-          <p className="more">
-            <Link href="/archive/">查看全部往期 →</Link>
-          </p>
-        </>
-      ) : null}
     </SiteFrame>
   );
 }
