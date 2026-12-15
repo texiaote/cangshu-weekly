@@ -969,7 +969,7 @@ main { padding: 40px 0 50px; }
   .cat-tabs a { font-size: 16px; padding: 1px 13px 3px; }
 }
 
-/* ---------- 大图版：封面和条目配图，拍立得白边 ---------- */
+/* ---------- 大图版：封面仍是拍立得白边；条目配图是撕边纸 ---------- */
 .cover {
   position: relative;
   margin: 0;
@@ -1005,31 +1005,53 @@ main { padding: 40px 0 50px; }
 .issue-hero .cover.cover-top { margin-top: 16px; }
 
 .entry.has-thumb { display: block; }
-.entry .thumb {
+.entry .combo {
+  margin: 22px 8px 20px;
   position: relative;
-  margin: 0;
-  background: #FFFDF8;
-  border-radius: 3px;
-  box-shadow: 0 4px 12px rgba(120, 90, 110, 0.14), 0 0 0 1px rgba(180, 160, 150, 0.16);
+  max-width: 100%;
+  transform: rotate(-1.1deg);
+  filter: drop-shadow(0 10px 16px rgba(120, 90, 110, 0.18));
 }
-.entry .thumb.thumb-top {
+.entry .combo .paper {
   display: block;
-  width: 100%;
-  margin: 4px 0 12px;
-  padding: 8px 8px 10px;
-  transform: rotate(-0.5deg);
+  padding: 14px 14px 32px;
+  background: #FFFDF8;
+  clip-path: url(#torn-paper);
 }
-.entry:nth-of-type(even) .thumb.thumb-top { transform: rotate(0.5deg); }
-.entry .thumb.thumb-top img {
+.entry .combo img {
   width: 100%;
-  aspect-ratio: 12 / 5;
-  object-fit: cover;
-  border-radius: 2px;
+  height: auto;
+  aspect-ratio: auto;
+  display: block;
+  object-fit: contain;
+  clip-path: url(#torn);
+}
+.entry .combo .tape {
+  position: absolute;
+  width: 92px;
+  height: 28px;
+  z-index: 3;
+  filter: url(#wc-soft);
+}
+.entry .combo .tape-l {
+  top: -12px;
+  left: 36px;
+  transform: rotate(-18deg);
+  background: rgba(244, 210, 122, 0.78);
+}
+.entry .combo .tape-r {
+  top: -10px;
+  right: 40px;
+  transform: rotate(14deg);
+  background: rgba(232, 168, 186, 0.68);
 }
 
 @media (max-width: 640px) {
   .cover.cover-top { width: 100%; max-width: none; margin: 14px 0; padding: 7px 7px 9px; transform: rotate(-0.5deg); }
   .cover.cover-top img { aspect-ratio: 16 / 9; }
-  .entry .thumb.thumb-top { width: 100%; margin: 2px 0 10px; padding: 6px 6px 8px; }
-  .entry .thumb.thumb-top img { aspect-ratio: 16 / 9; }
+  .entry .combo { margin: 16px 6px 14px; }
+  .entry .combo .paper { padding: 10px 10px 22px; }
+  .entry .combo .tape { width: 68px; height: 22px; }
+  .entry .combo .tape-l { top: -9px; left: 14px; }
+  .entry .combo .tape-r { top: -8px; right: 12px; }
 }
