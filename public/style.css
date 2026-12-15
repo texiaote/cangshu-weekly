@@ -1028,30 +1028,46 @@ main { padding: 40px 0 50px; }
 }
 .entry .combo .tape {
   position: absolute;
-  width: 92px;
-  height: 28px;
   z-index: 3;
+  height: 26px;
+  pointer-events: none;
   filter: url(#wc-soft);
 }
-.entry .combo .tape-l {
-  top: -12px;
-  left: 36px;
-  transform: rotate(-18deg);
-  background: rgba(244, 210, 122, 0.78);
+.entry .combo .tape-top,
+.entry .combo .tape-bottom {
+  width: var(--tape-length, 92px);
+  left: var(--tape-shift, 40%);
+  transform: translateX(-50%) rotate(var(--tape-rot, -6deg));
 }
-.entry .combo .tape-r {
-  top: -10px;
-  right: 40px;
-  transform: rotate(14deg);
-  background: rgba(232, 168, 186, 0.68);
+.entry .combo .tape-left,
+.entry .combo .tape-right {
+  width: 24px;
+  height: var(--tape-length, 88px);
+  top: var(--tape-shift, 42%);
+  transform: translateY(-50%) rotate(var(--tape-rot, 6deg));
 }
+.entry .combo .tape-top { top: -12px; }
+.entry .combo .tape-bottom { bottom: 6px; }
+.entry .combo .tape-left { left: -7px; }
+.entry .combo .tape-right { right: -7px; }
+.entry .combo .tape-butter { background: rgba(244, 210, 122, 0.78); }
+.entry .combo .tape-rose { background: rgba(232, 168, 186, 0.7); }
+.entry .combo .tape-sage { background: rgba(156, 197, 161, 0.74); }
+.entry .combo .tape-lilac { background: rgba(182, 166, 224, 0.7); }
+.entry .combo .tape-peach { background: rgba(246, 180, 138, 0.74); }
 
 @media (max-width: 640px) {
   .cover.cover-top { width: 100%; max-width: none; margin: 14px 0; padding: 7px 7px 9px; transform: rotate(-0.5deg); }
   .cover.cover-top img { aspect-ratio: 16 / 9; }
   .entry .combo { margin: 16px 6px 14px; }
   .entry .combo .paper { padding: 10px 10px 22px; }
-  .entry .combo .tape { width: 68px; height: 22px; }
-  .entry .combo .tape-l { top: -9px; left: 14px; }
-  .entry .combo .tape-r { top: -8px; right: 12px; }
+  .entry .combo .tape { height: 20px; }
+  .entry .combo .tape-top,
+  .entry .combo .tape-bottom { width: calc(var(--tape-length, 92px) * 0.78); }
+  .entry .combo .tape-left,
+  .entry .combo .tape-right { width: 20px; height: calc(var(--tape-length, 88px) * 0.78); }
+  .entry .combo .tape-top { top: -9px; }
+  .entry .combo .tape-bottom { bottom: 4px; }
+  .entry .combo .tape-left { left: -5px; }
+  .entry .combo .tape-right { right: -5px; }
 }
