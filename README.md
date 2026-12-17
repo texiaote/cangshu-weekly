@@ -2,9 +2,11 @@
 
 每周整理 AI 与科技的见闻。站点按水彩绘本设计稿做成五个页面：首页、单期、往期、分类总览、分类详情。
 
-页面只通过 `src/data/issues.ts` 读取周刊。这个入口优先使用 `src/data/published-issues.json`。这份文件里没有已发布的期时，继续使用 `src/data/placeholder-issues.ts` 的占位内容，页脚仍会标明占位数据。有已发布的期时，页面显示这些期，页脚不再写「占位数据」。
+页面只通过 `src/data/issues.ts` 读取周刊。这个入口在服务端读取 Notion 里状态为「已发布」的期。草稿不会出现在任何页面。Notion 密钥只放在服务端环境变量 `NOTION_TOKEN`，不写进仓库，也不要加 `NEXT_PUBLIC_` 前缀。
 
-网站运行时和 Vercel 构建时都不访问 Notion。Notion 密钥不要放进仓库，也不要配到 Vercel。
+查询结果在服务端缓存 60 秒。在 Notion 里把一期改成「已发布」之后，大约一分钟内刷新网站就能看到。不需要重新部署，也不需要导出 Notion、运行同步脚本、改仓库数据文件，或为这一期开 PR。缓存过期后的第一次访问如果赶上重新生成，可能要再刷新一次才换上新内容。
+
+Notion 暂时读不到（没有密钥、网络失败、接口报错），或者已发布的内容没有一期能通过校验，又或者 Notion 里还没有任何已发布的期时，网站改用 `src/data/published-issues.json`。这份文件现在是第 00 期，所以网站不会变成空白或报错页。这份文件也是空的时候，才使用 `src/data/placeholder-issues.ts` 的占位内容，页脚会标明占位数据。显示 Notion 数据或仓库里的第 00 期时，页脚都是「仓鼠周刊」。
 
 ## 本地运行
 
@@ -13,12 +15,34 @@ npm install
 npm run dev
 ```
 
+不设置 `NOTION_TOKEN` 时，页面显示仓库里的第 00 期。要在本地直接看 Notion，把密钥放在 `.env.local`（这个文件不会被 git 跟踪）：
+
+```bash
+NOTION_TOKEN=密钥
+```
+
 生产构建：
 
 ```bash
 npm run build
 npm start
 ```
+
+构建时如果 Notion 读不到，构建仍会成功，页面先用仓库里的回退数据。运行中的服务带有密钥之后，最多约 60 秒就会改读 Notion。
+
+## 环境变量
+
+| 变量 | 必填 | 作用 |
+| --- | --- | --- |
+| `NOTION_TOKEN` | 要读 Notion 时必填 | Notion 内部集成的密钥。只放在服务端 |
+| `NOTION_ISSUES_DATA_SOURCE` | 否 | 期数库的 data source ID。不填则使用「仓鼠周刊 · 期数」 |
+| `NOTION_ENTRIES_DATA_SOURCE` | 否 | 条目库的 data source ID。不填则使用「仓鼠周刊 · 条目」 |
+
+在 Vercel 项目的 Settings → Environment Variables 里添加 `NOTION_TOKEN`。Production、Preview、Development 都要填。值是 Notion 内部集成的 Internal Integration Secret，不要勾选暴露给浏览器，也不要使用 `NEXT_PUBLIC_` 前缀。
+
+集成要能读取这两个库：在 Notion 里打开「仓鼠周刊 · 期数」和「仓鼠周刊 · 条目」，用「连接」或 Add connections 把这个集成加上。
+
+添加或更换 `NOTION_TOKEN` 之后，重新部署一次，正在运行的函数才会带上新变量。这一次部署之后，再在 Notion 里发布新的一期就不需要重新部署。
 
 ## 页面
 
@@ -34,29 +58,62 @@ npm start
 
 封面和条目配图都是可选的。有封面时，首页最新一期和单期页在期号下方放同一张大封面：正面是和条目配图一样的撕边纸，整张按 16:9 完整显示，不裁切；后面两张撕边纸往右下错开。后面露出的窄边只用这一期自己的条目配图，并且只露没有切到文字或主体的那一截；没有合适的配图时，后面是空白撕边纸。条目配图仍在标题上方，按原比例完整显示。首页往期列表里的小图仍是白边缩略图，按 16:9 显示；没有封面的期不放图。往期页 `/archive/` 不放封面。图片文件放在仓库的 `public` 里，按期号分目录，例如 `public/issues/12/cover.png`。数据里只记站内路径，例如 `/issues/12/cover.png`。没有图的期和条目保持原来的版式。
 
-期号越大越新。
+期号越大越新。新的期号不在构建时的列表里也可以直接打开。
 
 ## 发布新一期
 
-在 Notion 里写好一期，把状态改成「已发布」。然后在自己的电脑上从两个库导出 JSON，运行同步脚本，检查生成的数据，再用 PR 把 `src/data/published-issues.json` 更新到网站。
+在「仓鼠周刊 · 期数」写好一期，在「仓鼠周刊 · 条目」写好它的条目，把期的状态改成「已发布」。网站大约 60 秒内会读到它。
 
-### Notion 里的两个库
+已发布的期号是大于等于 0 的整数，彼此不能重复。0 在页面上写成「第 00 期」。每一期至少要有一条。日期显示为 `YYYY-MM-DD`。导读、标题、梳理、来源名不能为空。来源链接必须以 `https://` 开头。分类只能是：本周大事、好用工具、教程与实践、深度阅读。同一期、同一分类里的「顺序」不能重复，数字小的排在前面。
+
+某一期校验不通过时，网站跳过这一期，继续显示其他已发布的期，并在服务端日志里写原因。如果没有任何一期能通过，网站改用仓库里的回退数据，而不是整站报错。
+
+### 封面和配图
+
+文字属性「封面」和「配图」继续表示站内路径，例如 `/issues/12/cover.png`、`/issues/12/news-1.png`。对应文件放在仓库的 `public` 里。空着表示没有图。没有图的期和条目保持原来的版式。
+
+要把图片直接放在 Notion 里、以后加图不用往仓库提交文件，需要在两个库里各加一个文件属性。这次没有改 Notion 库，需要你自己加：
 
 **仓鼠周刊 · 期数**
 
-| 属性 | 类型 | 写入网站时 |
-| --- | --- | --- |
-| 标题 | title | 不写入。网站用期号显示「第 N 期」。期号 0 显示为「第 00 期」 |
-| 期号 | number | 大于等于 0 的整数，已发布的期之间不能重复。0 是测试期，页面上写成「第 00 期」 |
-| 日期 | date | 显示为 `YYYY-MM-DD`。若带时间，取前面的日期 |
-| 导读 | text | 不能为空 |
-| 封面 | text 或 url | 可选。站内图片路径，例如 `/issues/12/cover.png`。空着表示没有封面 |
-| 状态 | select | `草稿` 或 `已发布`。只有「已发布」会出现在网站上 |
-| 条目 | relation | 指向「仓鼠周刊 · 条目」，并要和条目的「所属期」一致 |
+- 属性名：`封面文件`
+- 类型：文件和媒体（Files & media）
+- 怎么填：上传一张图片。可以空着。有文件时，网站用这张图做封面，不再看文字「封面」。没有文件时，仍使用「封面」里的站内路径。
 
 **仓鼠周刊 · 条目**
 
-| 属性 | 类型 | 写入网站时 |
+- 属性名：`配图文件`
+- 类型：文件和媒体（Files & media）
+- 怎么填：上传一张图片。可以空着。有文件时优先于文字「配图」。没有文件时，仍使用「配图」里的站内路径。
+
+Notion 给上传文件的地址大约一小时就会失效。页面不写入这个临时地址，而是使用站内路径 `/notion-image/<页面 id>/cover/` 或 `/notion-image/<页面 id>/image/`。浏览器请求这个路径时，服务端再向 Notion 取当前地址，并跳转过去。跳转缓存 60 秒。换一张图之后，大约一分钟内会更新。
+
+### 第 00 期
+
+第 00 期目前只在 `src/data/published-issues.json` 里，不在 Notion。两个库现在是空的。
+
+这次改动合并并部署之后，只要还没配 `NOTION_TOKEN`，或者 Notion 里还没有已发布的期，正式站仍显示第 00 期，地址仍是 `/issues/00/`。上线前不必先把第 00 期写入 Notion。
+
+一旦 Notion 里出现任意一期「已发布」，网站只显示 Notion 里的已发布期，不再把仓库里的第 00 期拼进去。如果还想在网站上看到第 00 期，要在 Notion 里把它写成「已发布」，并写上它的条目。封面可以继续用文字路径 `/issues/00/cover.png`（文件已经在仓库里），也可以改用「封面文件」。
+
+### Notion 里的两个库
+
+**仓鼠周刊 · 期数**（database `433814a65eca8109ba4fe755652176c9`，data source `433814a6-5eca-81c6-b8b9-000ba9313b33`）
+
+| 属性 | 类型 | 网站怎么用 |
+| --- | --- | --- |
+| 标题 | title | 不显示。网站用期号显示「第 N 期」。期号 0 显示为「第 00 期」 |
+| 期号 | number | 大于等于 0 的整数。已发布的期之间不能重复 |
+| 日期 | date | 显示为 `YYYY-MM-DD`。若带时间，取前面的日期 |
+| 导读 | text | 不能为空 |
+| 封面 | text | 可选。站内图片路径。有「封面文件」时被它取代 |
+| 封面文件 | files | 可选，需要自行添加。上传一张图片 |
+| 状态 | select | `草稿` 或 `已发布`。只有「已发布」会出现在网站上 |
+| 条目 | relation | 指向「仓鼠周刊 · 条目」，并要和条目的「所属期」一致 |
+
+**仓鼠周刊 · 条目**（database `433814a65eca8174b970f9625875c94e`，data source `433814a6-5eca-81c0-922c-000bbc72c212`）
+
+| 属性 | 类型 | 网站怎么用 |
 | --- | --- | --- |
 | 标题 | title | 不能为空 |
 | 所属期 | relation | 只能属于一期 |
@@ -65,127 +122,24 @@ npm start
 | 梳理 | text | 不能为空 |
 | 来源链接 | url | 必须以 `https://` 开头 |
 | 来源名 | text | 不能为空 |
-| 配图 | text 或 url | 可选。站内图片路径，例如 `/issues/12/news-1.png`。空着表示这条没有配图 |
+| 配图 | text | 可选。站内图片路径。有「配图文件」时被它取代 |
+| 配图文件 | files | 可选，需要自行添加。上传一张图片 |
 
-已发布的每一期至少要有一条。分类在数据文件和页面上都按上面四个分类的固定顺序排列。封面和配图只读取路径文字，脚本不会下载文件，也不会联网。把对应图片放进 `public`，再把这份数据提交到仓库。
+查询使用 `Notion-Version: 2026-03-11`。这个版本的响应会带上全部属性；库里还没有「封面文件」或「配图文件」时，网站只读文字路径，不会报错。
 
-### 从 Notion 导出
+## 可选的离线脚本
 
-在本仓库和 Vercel 之外导出。密钥只留在你自己的电脑上。
-
-先用数据库 ID 取出 data source ID。两个库各做一次，下面以期数库为例。数据库 ID、data source ID 和密钥都放在环境变量里，不要写进仓库：
-
-```bash
-curl -s "https://api.notion.com/v1/databases/$NOTION_ISSUES_DB" \
-  -H "Authorization: Bearer $NOTION_TOKEN" \
-  -H "Notion-Version: 2026-03-11"
-```
-
-响应里 `data_sources[0].id` 就是查询要用的 ID。然后把该库的页面查出来：
-
-```bash
-curl -s "https://api.notion.com/v1/data_sources/$NOTION_ISSUES_DATA_SOURCE/query" \
-  -H "Authorization: Bearer $NOTION_TOKEN" \
-  -H "Notion-Version: 2026-03-11" \
-  -H "Content-Type: application/json" \
-  -d '{"page_size":100}' \
-  -o issues.json
-```
-
-条目库同样查询，保存为 `entries.json`。这里用 `Notion-Version: 2026-03-11`，响应会带上全部属性。如果改用 `2026-12-01`，必须在查询字符串里重复加上 `filter_properties`，把「标题、期号、日期、导读、封面、状态、条目」或条目库的对应属性（含「配图」）都列进去；不带这个参数时，响应里只剩标题，同步会因缺字段失败。
-
-如果响应里 `has_more` 是 `true`，用返回的 `next_cursor` 继续查询，把每一页的 `results` 合并到同一个数组，并把合并后的 `has_more` 设为 `false`。同步脚本看到 `has_more: true` 会直接报错，避免少同步几页。
-
-脚本接受两种 JSON：
-
-1. Notion 查询响应，里面有 `results` 数组。
-2. 页面数组。每一项可以是 Notion 页面（有 `properties`），也可以是扁平字段。
-
-扁平的期：
-
-```json
-{
-  "id": "issue-1",
-  "标题": "第 1 期",
-  "期号": 1,
-  "日期": "2026-12-14",
-  "导读": "这一期的导读。",
-  "状态": "已发布",
-  "条目": ["entry-1"]
-}
-```
-
-扁平的条目用这些字段：`id`、`标题`、`所属期`、`分类`、`顺序`、`梳理`、`来源链接`、`来源名`。`所属期` 是 id 数组。期可以多一个可选的 `封面`，条目可以多一个可选的 `配图`，值都是站内路径。
-
-仓库里的示例输入：
-
-- `scripts/fixtures/published/`：两期都已发布的 Notion 查询结果
-- `scripts/fixtures/published-flat/`：同样结果的扁平 JSON
-- `scripts/fixtures/with-drafts/`：含草稿。草稿不会写进网站
-- `scripts/fixtures/invalid-url/`：来源链接不是 https，同步会失败
-
-可以先用示例确认脚本：
+`npm run sync:issues` 仍可以把导出的 JSON 写成 `src/data/published-issues.json`。网站运行时不会跑它，发布新一期也不需要它。它只适合更新上面说的回退文件。脚本不联网，也不读密钥。输入格式和 `scripts/fixtures` 没有改。
 
 ```bash
 npm run test:sync
-```
-
-### 运行同步
-
-在仓库根目录：
-
-```bash
 npm run sync:issues -- issues.json entries.json
 ```
 
-脚本只读这两个本地文件，不联网，也不读密钥。它把已发布的期写成 `src/data/published-issues.json`。草稿整期跳过，连同它下面的条目。校验不通过时，终端会说明是哪一期、哪一项不合格，并且不会改动已有的数据文件，也不会留下半份 JSON。
-
-生成的文件形如：
-
-```json
-{
-  "issues": [
-    {
-      "number": 1,
-      "date": "2026-12-14",
-      "intro": "这一期的导读。",
-      "cover": "/issues/1/cover.png",
-      "entries": {
-        "news": [
-          {
-            "title": "条目标题",
-            "summary": "梳理",
-            "sourceUrl": "https://example.com/post",
-            "sourceName": "来源名",
-            "image": "/issues/1/news-1.png"
-          }
-        ]
-      }
-    }
-  ]
-}
-```
-
-期号从新到旧。`entries` 的分类键按 `news`、`tools`、`practice`、`reads` 排列，没有条目的分类不写。同一分类里的条目按 Notion 的「顺序」从小到大排列。`cover` 和 `image` 没有时不会写进文件。上面的例子带了这两个字段，只是为了展示路径长什么样。
-
-如果导出里没有任何已发布的期，脚本会把 `issues` 写成空数组。这时网站继续显示占位内容。
-
-### 检查结果
-
-1. 打开 `src/data/published-issues.json`，确认只有状态为「已发布」的期，期号、日期、导读和条目都在，没有草稿。
-2. 跑校验和构建：
+## 检查
 
 ```bash
+npm test
 npm run typecheck
 npm run build
 ```
-
-3. 本地看页面：
-
-```bash
-npm run dev
-```
-
-看首页、`/issues/<期号>/`、`/archive/`、`/categories/` 和对应的分类页。有已发布的期时，这些页面显示这份数据，页脚是「仓鼠周刊」，不再写「占位数据」。数据文件仍是空数组时，页面应和现在的占位内容一致，页脚仍写占位数据。
-
-确认无误后，只提交 `src/data/published-issues.json` 和你打算一起带上的改动，开 PR 更新网站。不要提交 Notion 密钥，也不必提交原始导出 JSON。

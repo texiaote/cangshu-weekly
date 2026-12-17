@@ -33,6 +33,8 @@ function normalizeImagePath(value, label) {
   if (typeof value !== "string") throw new Error(`${label}无效`);
   const path = value.trim();
   if (path.length === 0) return null;
+  // Notion 上传文件的地址会过期。页面只保存这个站内路径，请求时再去换当前地址。
+  if (/^\/notion-image\/[0-9a-f]{32}\/(cover|image)\/$/.test(path)) return path;
   const safe =
     path.startsWith("/") &&
     !path.includes("..") &&
