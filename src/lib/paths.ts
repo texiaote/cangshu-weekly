@@ -1,4 +1,3 @@
-import type { CategorySlug } from "@/data/types";
 import { formatIssueLabel, issueSegment } from "@/data/issue-rules.mjs";
 
 export { formatIssueLabel, issueSegment };
@@ -7,7 +6,7 @@ export function issuePath(number: number): string {
   return `/issues/${issueSegment(number)}/`;
 }
 
-export function categoryPath(slug: CategorySlug): string {
+export function categoryPath(slug: string): string {
   return `/categories/${slug}/`;
 }
 

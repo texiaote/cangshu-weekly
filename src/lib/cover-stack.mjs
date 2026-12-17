@@ -9,7 +9,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { inflateSync } from "node:zlib";
-import { CATEGORY_SLUGS, issueSegment } from "../data/issue-rules.mjs";
+import { issueSegment } from "../data/issue-rules.mjs";
 
 const POS_BL = "0% 100%";
 const POS_BR = "100% 100%";
@@ -70,8 +70,11 @@ export function entryImagePaths(issue) {
   const paths = [];
   const seen = new Set();
   const cover = typeof issue.cover === "string" ? issue.cover : null;
-  for (const slug of CATEGORY_SLUGS) {
-    const list = issue.entries?.[slug] ?? [];
+  // 栏目标识来自 Notion，按条目上的键读取。回退数据的键顺序仍由校验函数排好。
+  const entries = issue.entries ?? {};
+  for (const slug of Object.keys(entries)) {
+    const list = entries[slug];
+    if (!Array.isArray(list)) continue;
     for (const entry of list) {
       const src = entry?.image;
       if (typeof src !== "string" || src.length === 0 || src === cover || seen.has(src)) continue;

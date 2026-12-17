@@ -1,4 +1,4 @@
-import type { Issue } from "./types";
+import type { Category, Issue } from "./types";
 
 export const NOTION_VERSION: string;
 export const NOTION_REVALIDATE_SECONDS: number;
@@ -14,7 +14,7 @@ export function readServerEnv(name: string): string | undefined;
 export function notionImagePath(pageId: string, slot: string): string | null;
 
 export type NotionReadResult =
-  | { ok: true; issues: Issue[] }
+  | { ok: true; issues: Issue[]; categories?: Category[] }
   | { ok: false; reason: string };
 
 export type IssueSourceName = "notion" | "local-after-empty-notion" | "local-after-notion-error";
@@ -37,6 +37,7 @@ export function readPublishedIssuesFromNotion(options: {
   token?: string | null;
   issuesDataSourceId?: string | null;
   entriesDataSourceId?: string | null;
+  categoriesDataSourceId?: string | null;
   fetchImpl?: FetchImpl;
   log?: (message: string) => void;
 }): Promise<NotionReadResult>;
