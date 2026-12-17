@@ -8,9 +8,10 @@
     "start": "next start",
     "typecheck": "tsc --noEmit",
     "sync:issues": "node scripts/sync-published-issues.mjs",
-    "test": "node --test scripts/sync-published-issues.test.mjs src/data/notion-source.test.mjs",
+    "test": "node --experimental-strip-types --test scripts/sync-published-issues.test.mjs scripts/cover-stack.test.mjs scripts/entry-tapes.test.mjs src/data/notion-source.test.mjs",
     "test:sync": "node --test scripts/sync-published-issues.test.mjs",
     "test:notion": "node --test src/data/notion-source.test.mjs",
+    "test:cover": "node --test scripts/cover-stack.test.mjs",
     "test:tapes": "node --experimental-strip-types --test scripts/entry-tapes.test.mjs"
   },
   "dependencies": {
