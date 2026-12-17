@@ -20,7 +20,7 @@ export function IssueGroups({ issue }: { issue: Issue }) {
             </Link>
             <span className="count">{group.entries.length} 条</span>
           </h2>
-          <EntryList entries={group.entries} />
+          <EntryList entries={group.entries} issueNumber={issue.number} />
         </section>
       ))}
     </>
