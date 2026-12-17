@@ -74,7 +74,7 @@ export default async function CategoryDetailPage({ params }: CategoryPageProps) 
               <Link href={issuePath(item.issue.number)}>{formatIssueLabel(item.issue.number)}</Link>
               <span className="d">{item.issue.date}</span>
             </p>
-            <EntryList entries={item.entries} />
+            <EntryList entries={item.entries} issueNumber={item.issue.number} />
           </section>
         ))
       )}
