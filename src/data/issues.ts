@@ -1,5 +1,6 @@
 import { cache } from "react";
 import { unstable_cache } from "next/cache";
+import { chooseCategories } from "@/data/category-catalog.mjs";
 import { normalizeIssues, parseIssueSegment } from "@/data/issue-rules.mjs";
 import { placeholderIssues } from "@/data/placeholder-issues";
 import publishedFile from "@/data/published-issues.json";
@@ -10,7 +11,7 @@ import {
   selectIssueSource,
   type IssueSource,
 } from "@/data/notion-source.mjs";
-import type { CategorySlug, Entry, Issue } from "@/data/types";
+import type { Category, Entry, Issue } from "@/data/types";
 
 /**
  * 周刊数据的唯一读取入口。
@@ -39,13 +40,16 @@ function readLocalIssues(): unknown[] {
   return publishedFile.issues;
 }
 
-async function loadIssueSourceUncached(): Promise<IssueSource> {
+type LoadedIssues = IssueSource & { categories: Category[] };
+
+async function loadIssueSourceUncached(): Promise<LoadedIssues> {
   let notion: Awaited<ReturnType<typeof readPublishedIssuesFromNotion>>;
   try {
     notion = await readPublishedIssuesFromNotion({
       token: readServerEnv("NOTION_TOKEN"),
       issuesDataSourceId: readServerEnv("NOTION_ISSUES_DATA_SOURCE"),
       entriesDataSourceId: readServerEnv("NOTION_ENTRIES_DATA_SOURCE"),
+      categoriesDataSourceId: readServerEnv("NOTION_CATEGORIES_DATA_SOURCE"),
       fetchImpl: (input, init) => fetch(input, init),
       log: (message) => {
         console.warn(`[cangshu] ${message}`);
@@ -57,15 +61,20 @@ async function loadIssueSourceUncached(): Promise<IssueSource> {
   }
 
   try {
-    return selectIssueSource({
+    const selected = selectIssueSource({
       notion,
       localIssues: readLocalIssues(),
       placeholderIssues,
     });
+    return {
+      ...selected,
+      categories: chooseCategories(selected.source, notion.ok === true ? notion.categories : undefined),
+    };
   } catch {
     console.warn("[cangshu] 仓库里的已发布数据也无法使用，网站改用占位内容。");
     return {
       issues: normalizeIssues(placeholderIssues, "占位数据"),
+      categories: chooseCategories("local-after-notion-error", undefined),
       placeholder: true,
       source: "local-after-notion-error",
     };
@@ -80,6 +89,10 @@ const loadIssueSource = cache(async () => loadIssueSourceCached());
 
 export async function isUsingPlaceholderIssues(): Promise<boolean> {
   return (await loadIssueSource()).placeholder;
+}
+
+export async function getCategories(): Promise<Category[]> {
+  return (await loadIssueSource()).categories;
 }
 
 export async function getIssues(): Promise<Issue[]> {
@@ -114,7 +127,7 @@ export async function getIssueNeighbors(number: number): Promise<IssueNeighbors>
   };
 }
 
-export async function getCategoryFeed(slug: CategorySlug): Promise<CategoryFeedItem[]> {
+export async function getCategoryFeed(slug: string): Promise<CategoryFeedItem[]> {
   const issues = await getIssues();
   const feed: CategoryFeedItem[] = [];
   for (const issue of issues) {

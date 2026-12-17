@@ -5,7 +5,7 @@
  */
 
 import { normalizeIssues } from "./issue-rules.mjs";
-import { buildPublishedIssues, normalizeId } from "./notion-pages.mjs";
+import { buildPublishedIssues, normalizeId, parseCategoryCatalog } from "./notion-pages.mjs";
 
 export const NOTION_VERSION = "2026-03-11";
 export const NOTION_REVALIDATE_SECONDS = 60;
@@ -250,11 +250,34 @@ function withProxyImage(page, filePropertyName, textPropertyName, slot) {
   };
 }
 
-function assemblePublishedIssues(issuePages, entryPages) {
+function presentCategories(catalog) {
+  return catalog.map((category) => {
+    const presented = {
+      slug: category.slug,
+      name: category.name,
+      description: category.description,
+      iconId: category.iconId,
+      color: category.color,
+    };
+    if (Array.isArray(category.aliases) && category.aliases.length > 0) presented.aliases = category.aliases;
+    return presented;
+  });
+}
+
+function entriesHaveCategoryRelation(pages) {
+  return pages.some((page) => {
+    if (!page || typeof page !== "object") return false;
+    const source =
+      page.properties && typeof page.properties === "object" && !Array.isArray(page.properties) ? page.properties : page;
+    return source["所属栏目"] !== undefined;
+  });
+}
+
+function assemblePublishedIssues(issuePages, entryPages, categoryCatalog) {
   const issuesPayload = { results: issuePages, has_more: false };
   const entriesPayload = { results: entryPages, has_more: false };
   try {
-    return { ok: true, issues: buildPublishedIssues(issuesPayload, entriesPayload), warnings: [] };
+    return { ok: true, issues: buildPublishedIssues(issuesPayload, entriesPayload, categoryCatalog), warnings: [] };
   } catch (error) {
     const warnings = [];
     const issues = [];
@@ -266,7 +289,9 @@ function assemblePublishedIssues(issuePages, entryPages) {
         return id != null && ids.length === 1 && ids[0] === id;
       });
       try {
-        issues.push(...buildPublishedIssues({ results: [page], has_more: false }, { results: ownEntries, has_more: false }));
+        issues.push(
+          ...buildPublishedIssues({ results: [page], has_more: false }, { results: ownEntries, has_more: false }, categoryCatalog),
+        );
       } catch (inner) {
         warnings.push(errorText(inner));
       }
@@ -329,9 +354,45 @@ export async function readPublishedIssuesFromNotion(options) {
       const ids = entryIssueIds(page);
       return ids.length === 1 && publishedIds.has(ids[0]);
     });
+
+    let categoryCatalog = null;
+    const categoriesDataSourceId =
+      typeof options.categoriesDataSourceId === "string" && options.categoriesDataSourceId.trim().length > 0
+        ? options.categoriesDataSourceId.trim()
+        : undefined;
+    if (categoriesDataSourceId) {
+      try {
+        const categoryPages = await queryAll(
+          options.fetchImpl,
+          token,
+          chosenDataSourceId(categoriesDataSourceId, categoriesDataSourceId),
+          {},
+        );
+        const parsed = parseCategoryCatalog(categoryPages);
+        if (!parsed.ok) {
+          const reason = parsed.reason === "empty" ? "栏目库还没有栏目" : `栏目库无法使用：${parsed.message}`;
+          log(`${reason}。网站仍按原来的四个分类显示。`);
+        } else if (!entriesHaveCategoryRelation(relatedEntries)) {
+          log("已读到栏目库，但条目还没有「所属栏目」。网站仍按原来的四个分类显示。");
+        } else {
+          categoryCatalog = parsed.categories;
+        }
+      } catch (error) {
+        log(`读取栏目失败：${safeText(token, error)}。网站仍按原来的四个分类显示。`);
+      }
+    }
+
+    let entriesForAssembly = relatedEntries;
+    if (categoryCatalog) {
+      entriesForAssembly = [];
+      for (const page of relatedEntries) {
+        entriesForAssembly.push(await expandRelationProperty(options.fetchImpl, token, page, "所属栏目"));
+      }
+    }
+
     const stampedIssues = published.map((page) => withProxyImage(page, COVER_FILE_PROPERTY, "封面", "cover"));
-    const stampedEntries = relatedEntries.map((page) => withProxyImage(page, ENTRY_FILE_PROPERTY, "配图", "image"));
-    const assembled = assemblePublishedIssues(stampedIssues, stampedEntries);
+    const stampedEntries = entriesForAssembly.map((page) => withProxyImage(page, ENTRY_FILE_PROPERTY, "配图", "image"));
+    const assembled = assemblePublishedIssues(stampedIssues, stampedEntries, categoryCatalog);
     if (!assembled.ok) {
       log(`读取 Notion 失败：${safeText(token, assembled.message)}。网站改用仓库里的已发布数据。`);
       return { ok: false, reason: "invalid" };
@@ -339,7 +400,9 @@ export async function readPublishedIssuesFromNotion(options) {
     if (assembled.warnings.length > 0) {
       log(`有已发布内容未通过校验，已跳过：${assembled.warnings.map((item) => safeText(token, item)).join("；")}`);
     }
-    return { ok: true, issues: assembled.issues };
+    const result = { ok: true, issues: assembled.issues };
+    if (categoryCatalog) result.categories = presentCategories(categoryCatalog);
+    return result;
   } catch (error) {
     log(`读取 Notion 失败：${safeText(token, error)}。网站改用仓库里的已发布数据。`);
     return { ok: false, reason: "failed" };

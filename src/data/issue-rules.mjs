@@ -1,10 +1,12 @@
+import { FALLBACK_CATEGORY_SLUGS } from "./category-catalog.mjs";
+
 /**
  * 期数校验。网站读取和同步脚本共用这一份，避免两边规则走样。
- * 分类标识和顺序与 src/data/types.ts 的 CATEGORY_SLUGS 一致。
+ * CATEGORY_SLUGS 只用于栏目库不可用时的回退数据。
+ * Notion 栏目库启用后，标识和顺序由调用方传入，不经过这份名单。
  */
 
-export const CATEGORY_SLUGS = ["news", "tools", "practice", "reads"];
-const CATEGORY_SLUG_SET = new Set(CATEGORY_SLUGS);
+export const CATEGORY_SLUGS = FALLBACK_CATEGORY_SLUGS;
 
 // 期号 0 是测试期：页面写成「第 00 期」，地址段是 00。其余期号不补零。
 export function formatIssueLabel(number) {
@@ -63,7 +65,7 @@ function normalizeEntry(item, number) {
   return entry;
 }
 
-function normalizeIssue(issue, sourceLabel) {
+function normalizeIssue(issue, sourceLabel, allowedSlugs) {
   if (!issue || typeof issue !== "object") {
     throw new Error(`${sourceLabel}里有无法识别的期`);
   }
@@ -81,14 +83,16 @@ function normalizeIssue(issue, sourceLabel) {
     throw new Error(`${formatIssueLabel(number)}的条目格式无效`);
   }
 
+  const slugs = allowedSlugs ?? CATEGORY_SLUGS;
+  const slugSet = new Set(slugs);
   for (const key of Object.keys(issue.entries)) {
-    if (!CATEGORY_SLUG_SET.has(key)) {
+    if (!slugSet.has(key)) {
       throw new Error(`${formatIssueLabel(number)}有未知分类：${key}`);
     }
   }
 
   const entries = {};
-  for (const slug of CATEGORY_SLUGS) {
+  for (const slug of slugs) {
     const list = issue.entries[slug];
     if (list == null) continue;
     if (!Array.isArray(list)) {
@@ -98,7 +102,7 @@ function normalizeIssue(issue, sourceLabel) {
     entries[slug] = list.map((item) => normalizeEntry(item, number));
   }
 
-  const entryCount = CATEGORY_SLUGS.reduce((total, slug) => total + (entries[slug]?.length ?? 0), 0);
+  const entryCount = slugs.reduce((total, slug) => total + (entries[slug]?.length ?? 0), 0);
   if (entryCount === 0) {
     throw new Error(`${formatIssueLabel(number)}没有任何条目`);
   }
@@ -109,14 +113,14 @@ function normalizeIssue(issue, sourceLabel) {
   return normalized;
 }
 
-export function normalizeIssues(issues, sourceLabel) {
+export function normalizeIssues(issues, sourceLabel, allowedSlugs) {
   if (!Array.isArray(issues)) {
     throw new Error(`${sourceLabel}不是数组`);
   }
   const seen = new Set();
   const normalized = [];
   for (const issue of issues) {
-    const result = normalizeIssue(issue, sourceLabel);
+    const result = normalizeIssue(issue, sourceLabel, allowedSlugs);
     if (seen.has(result.number)) {
       throw new Error(`${sourceLabel}的期号重复：${result.number}`);
     }

@@ -56,7 +56,7 @@ function notionIssue({ id, number, status = "已发布", entryIds, cover, coverF
   return { object: "page", id, properties };
 }
 
-function notionEntry({ id, issueId, title, order = 1, image, imageFile, sourceUrl = "https://example.com/post" }) {
+function notionEntry({ id, issueId, title, order = 1, image, imageFile, sourceUrl = "https://example.com/post", categoryId }) {
   const properties = {
     标题: { type: "title", title: [{ type: "text", plain_text: title }] },
     所属期: { type: "relation", relation: [{ id: issueId }] },
@@ -68,6 +68,7 @@ function notionEntry({ id, issueId, title, order = 1, image, imageFile, sourceUr
   };
   if (image != null) properties["配图"] = textProperty(image);
   if (imageFile) properties[ENTRY_FILE_PROPERTY] = imageFile;
+  if (categoryId) properties["所属栏目"] = { type: "relation", relation: [{ id: categoryId }] };
   return { object: "page", id, properties };
 }
 
@@ -560,6 +561,130 @@ test("页面缓存时间是 60 秒，说明和示例环境变量没有密钥", (
   const example = readFileSync(join(root, ".env.example"), "utf8");
   assert.match(example, /^NOTION_TOKEN=$/m);
   assert.doesNotMatch(example, /secret_[A-Za-z0-9]/);
+});
+
+const CATEGORIES_DATA_SOURCE_ID = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa";
+
+function notionCategory({ id, name, slug, order, color, description = "", icon, aliases }) {
+  const properties = {
+    名称: { type: "title", title: [{ type: "text", plain_text: name }] },
+    标识: { type: "rich_text", rich_text: [{ type: "text", plain_text: slug }] },
+    顺序: { type: "number", number: order },
+    说明: { type: "rich_text", rich_text: [{ type: "text", plain_text: description }] },
+    颜色: { type: "rich_text", rich_text: [{ type: "text", plain_text: color }] },
+  };
+  if (icon) properties["图标"] = { type: "rich_text", rich_text: [{ type: "text", plain_text: icon }] };
+  if (aliases) properties["旧标识"] = { type: "rich_text", rich_text: [{ type: "text", plain_text: aliases }] };
+  return { object: "page", id, properties };
+}
+
+test("栏目库决定名称、顺序、颜色和条目归属", async () => {
+  const issueId = "11111111-1111-1111-1111-111111111111";
+  const entryLate = "22222222-2222-2222-2222-222222222222";
+  const entryEarly = "33333333-3333-3333-3333-333333333333";
+  const catLate = "44444444-4444-4444-4444-444444444444";
+  const catEarly = "55555555-5555-5555-5555-555555555555";
+  const { fetchImpl } = createFetch((call) => {
+    if (call.url.includes(`/data_sources/${DEFAULT_ISSUES_DATA_SOURCE_ID}/query`)) {
+      return jsonResponse({
+        results: [notionIssue({ id: issueId, number: 8, entryIds: [entryLate, entryEarly] })],
+        has_more: false,
+      });
+    }
+    if (call.url.includes(`/data_sources/${DEFAULT_ENTRIES_DATA_SOURCE_ID}/query`)) {
+      return jsonResponse({
+        results: [
+          notionEntry({ id: entryLate, issueId, title: "后一条", order: 2, categoryId: catLate }),
+          notionEntry({ id: entryEarly, issueId, title: "先一条", order: 1, categoryId: catEarly }),
+        ],
+        has_more: false,
+      });
+    }
+    if (call.url.includes(`/data_sources/${CATEGORIES_DATA_SOURCE_ID}/query`)) {
+      return jsonResponse({
+        results: [
+          notionCategory({ id: catLate, name: "随便起的栏目", slug: "custom-late", order: 2, color: "#112233", description: "说明甲" }),
+          notionCategory({
+            id: catEarly,
+            name: "另一个栏目",
+            slug: "custom-early",
+            order: 1,
+            color: "#AABBCC",
+            description: "说明乙",
+            icon: "i-reads",
+            aliases: "news",
+          }),
+        ],
+        has_more: false,
+      });
+    }
+    throw new Error(`未预期的请求：${call.url}`);
+  });
+  const logs = [];
+  const result = await readPublishedIssuesFromNotion({
+    token: TOKEN,
+    fetchImpl,
+    categoriesDataSourceId: CATEGORIES_DATA_SOURCE_ID,
+    log: (message) => logs.push(message),
+  });
+  assert.equal(result.ok, true, logs.join("\n"));
+  assert.deepEqual(
+    result.categories.map((category) => [category.slug, category.name, category.color, category.iconId]),
+    [
+      ["custom-early", "另一个栏目", "#aabbcc", "i-reads"],
+      ["custom-late", "随便起的栏目", "#112233", "i-tools"],
+    ],
+  );
+  assert.deepEqual(result.categories[0].aliases, ["news"]);
+  assert.deepEqual(Object.keys(result.issues[0].entries), ["custom-early", "custom-late"]);
+  assert.equal(result.issues[0].entries["custom-early"][0].title, "先一条");
+  assert.equal(result.issues[0].entries["custom-late"][0].title, "后一条");
+  assert.equal(logs.length, 0);
+});
+
+test("栏目库读失败或条目还没有所属栏目时，仍用原来的分类", async () => {
+  const issues = fixture("published", "issues.json");
+  const entries = fixture("published", "entries.json");
+  const failed = createFetch((call) => {
+    if (call.url.includes(`/data_sources/${DEFAULT_ISSUES_DATA_SOURCE_ID}/query`)) return jsonResponse(issues);
+    if (call.url.includes(`/data_sources/${DEFAULT_ENTRIES_DATA_SOURCE_ID}/query`)) return jsonResponse(entries);
+    if (call.url.includes(`/data_sources/${CATEGORIES_DATA_SOURCE_ID}/query`)) return jsonResponse({ message: "nope" }, 500);
+    throw new Error(`未预期的请求：${call.url}`);
+  });
+  const failedLogs = [];
+  const failedResult = await readPublishedIssuesFromNotion({
+    token: TOKEN,
+    fetchImpl: failed.fetchImpl,
+    categoriesDataSourceId: CATEGORIES_DATA_SOURCE_ID,
+    log: (message) => failedLogs.push(message),
+  });
+  assert.equal(failedResult.ok, true);
+  assert.equal(failedResult.categories, undefined);
+  assert.equal(failedResult.issues[0].entries.news.length > 0, true);
+  assert.match(failedLogs.join("\n"), /读取栏目失败/);
+
+  const unread = createFetch((call) => {
+    if (call.url.includes(`/data_sources/${DEFAULT_ISSUES_DATA_SOURCE_ID}/query`)) return jsonResponse(issues);
+    if (call.url.includes(`/data_sources/${DEFAULT_ENTRIES_DATA_SOURCE_ID}/query`)) return jsonResponse(entries);
+    if (call.url.includes(`/data_sources/${CATEGORIES_DATA_SOURCE_ID}/query`)) {
+      return jsonResponse({
+        results: [notionCategory({ id: "cat-1", name: "还没挂上条目", slug: "unused", order: 1, color: "#123456" })],
+        has_more: false,
+      });
+    }
+    throw new Error(`未预期的请求：${call.url}`);
+  });
+  const unreadLogs = [];
+  const unreadResult = await readPublishedIssuesFromNotion({
+    token: TOKEN,
+    fetchImpl: unread.fetchImpl,
+    categoriesDataSourceId: `  ${CATEGORIES_DATA_SOURCE_ID}  `,
+    log: (message) => unreadLogs.push(message),
+  });
+  assert.equal(unreadResult.ok, true);
+  assert.equal(unreadResult.categories, undefined);
+  assert.equal(unreadResult.issues[0].entries.news[0].title.length > 0, true);
+  assert.match(unreadLogs.join("\n"), /还没有「所属栏目」/);
 });
 
 test("readServerEnv 读取服务端变量并去掉空白", () => {

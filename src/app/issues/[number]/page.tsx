@@ -4,7 +4,7 @@ import { IssueCover } from "@/components/issue-cover";
 import { IssueGroups } from "@/components/issue-groups";
 import { IssuePager } from "@/components/issue-pager";
 import { SiteFrame } from "@/components/site-frame";
-import { getIssue, getIssues, getIssueNeighbors, parseIssueNumber } from "@/data/issues";
+import { getCategories, getIssue, getIssues, getIssueNeighbors, parseIssueNumber } from "@/data/issues";
 import { formatIssueLabel, issueSegment } from "@/lib/paths";
 
 type IssuePageProps = {
@@ -37,6 +37,7 @@ export default async function IssuePage({ params }: IssuePageProps) {
   const issue = await loadIssue(raw);
   if (!issue) notFound();
   const neighbors = await getIssueNeighbors(issue.number);
+  const categories = await getCategories();
 
   return (
     <SiteFrame current={null}>
@@ -51,7 +52,7 @@ export default async function IssuePage({ params }: IssuePageProps) {
           <p>{issue.intro}</p>
         </section>
       </div>
-      <IssueGroups issue={issue} />
+      <IssueGroups issue={issue} categories={categories} />
       <IssuePager previous={neighbors.previous} next={neighbors.next} />
     </SiteFrame>
   );

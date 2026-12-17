@@ -41,6 +41,16 @@ function rgba(width, height, paint) {
   return pixels;
 }
 
+test("新栏目标识下的配图也能做封面后层", () => {
+  const paths = entryImagePaths(
+    issue({
+      number: 4,
+      entries: { "custom-one": [entry("/issues/4/news-1.png")] },
+    }),
+  );
+  assert.deepEqual(paths, ["/issues/4/news-1.png"]);
+});
+
 test("后层只用这一期的条目配图，封面、重复路径和别的期都不算", () => {
   const paths = entryImagePaths(
     issue({

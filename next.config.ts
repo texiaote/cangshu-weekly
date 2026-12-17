@@ -1,7 +1,5 @@
 import type { NextConfig } from "next";
-
-// 与 src/data/categories.ts 的 LEGACY_CATEGORY_SLUGS 保持一致。
-const LEGACY_CATEGORY_SLUGS = ["models", "dev", "research", "industry", "opinion"];
+import { LEGACY_CATEGORY_SLUGS } from "./src/data/category-catalog.mjs";
 
 const nextConfig: NextConfig = {
   trailingSlash: true,
